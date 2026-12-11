@@ -1,0 +1,17 @@
+{
+  "name": "mina-ui-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter mina-ui build && pnpm -r --parallel --filter mina-ui --filter @mina-ui/showcase dev",
+    "build": "pnpm --filter mina-ui build && pnpm --filter @mina-ui/showcase build",
+    "test": "playwright test",
+    "preview": "pnpm --filter @mina-ui/showcase preview",
+    "pack:ui": "pnpm --filter mina-ui build && pnpm --filter mina-ui pack --pack-destination ./artifacts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "typescript": "~5.9.3"
+  }
+}
