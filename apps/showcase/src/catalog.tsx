@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react';
+import { useId, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
 import {
   AlignHorizontalJustifyStart,
   BookOpen,
@@ -116,7 +116,7 @@ const snippets: Record<string, string> = {
   cards:
     '<Card outlined>\n  <CardAction onClick={openDetails}>打开样本</CardAction>\n  <CardActions>{moreMenu}</CardActions>\n</Card>',
   controls:
-    '<Group title="采样设置">\n  <TextField label="记录名称" value={name} onChange={e => setName(e.target.value)} />\n  <Toolbar label="记录操作"><Button onClick={save}>保存</Button></Toolbar>\n</Group>',
+    '<Group title="采样设置">\n  <TextField label="记录名称" variant="underline" value={name} onChange={e => setName(e.target.value)} />\n  <Toolbar label="记录操作"><Button onClick={save}>保存</Button></Toolbar>\n</Group>',
   scroll:
     '<ScrollArea label="样本记录" style={{ maxHeight: 240 }}>\n  {records.map(record => <ListRow key={record.id}>{record.name}</ListRow>)}\n</ScrollArea>',
 };
@@ -153,7 +153,7 @@ function ThemeDemo() {
       <ThemeProvider storageKey={`mina-ui:workspace:${workspace}`} className="workspace-theme-preview">
         <Toolbar label="工作区主题预览">
           <ThemeToggle />
-          <input className="mi-input" aria-label="工作区备注" placeholder="工作区备注" />
+          <Input aria-label="工作区备注" placeholder="工作区备注" />
         </Toolbar>
       </ThemeProvider>
       <h2>当前配色</h2>
@@ -179,8 +179,7 @@ function HeaderDemo() {
   return (
     <div className="embedded-header">
       <label className="choice-label">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={showNavigation}
           onChange={(event) => setShowNavigation(event.target.checked)}
         />
@@ -288,6 +287,8 @@ function MenuDemo() {
     </div>
   );
 }
+const surfaceNames = { solid: '实底', glass: '半透明虚化' };
+
 function InspectDemo() {
   const [surface, setSurface] = useState<Surface>('glass');
   const [open, setOpen] = useState(false);
@@ -295,13 +296,24 @@ function InspectDemo() {
   return (
     <>
       <Toolbar label="浮层示例">
-        <label className="choice-label">
-          表面
-          <select value={surface} onChange={(e) => setSurface(e.target.value as Surface)}>
-            <option value="solid">实底</option>
-            <option value="glass">半透明虚化</option>
-          </select>
-        </label>
+        <div className="choice-label">
+          <span>表面</span>
+          <Dropdown
+            label="表面"
+            trigger={(
+              <Button aria-label={`表面：${surfaceNames[surface]}`}>
+                {surfaceNames[surface]}
+                <ChevronDown aria-hidden="true" />
+              </Button>
+            )}
+            items={(['solid', 'glass'] as const).map((choice) => ({
+              id: choice,
+              label: surfaceNames[choice],
+              icon: <Check aria-hidden="true" style={{ visibility: choice === surface ? 'visible' : 'hidden' }} />,
+              onSelect: () => setSurface(choice),
+            }))}
+          />
+        </div>
         <Button onClick={() => setOpen(true)}>
           <PanelRight />
           查看样本属性
@@ -378,13 +390,28 @@ function CardDemo() {
     </div>
   );
 }
+const gainRange = { min: -12, max: 12, step: 1 };
+const initialGain = { value: 0, text: '0', invalid: false };
+
 function ControlsDemo() {
   const [name, setName] = useState('现场录音');
   const [interval, setIntervalValue] = useState('40');
   const [compact, setCompact] = useState(false);
-  const [gain, setGain] = useState(0);
+  const [gain, setGain] = useState(initialGain);
+  const gainUnitId = useId();
   const validInterval = interval.trim() !== '' && Number(interval) >= 10 && Number(interval) <= 100;
   const [saved, setSaved] = useState('');
+
+  function changeGain({ currentTarget }: ChangeEvent<HTMLInputElement>) {
+    const { value, valueAsNumber, validity } = currentTarget;
+    const valid = validity.valid && Number.isInteger(valueAsNumber);
+    setGain((previous) => ({
+      value: valid ? valueAsNumber : previous.value,
+      text: value,
+      invalid: !valid,
+    }));
+  }
+
   return (
     <form
       className="form-demo"
@@ -404,6 +431,7 @@ function ControlsDemo() {
         </label>
         <TextField
           label="记录名称"
+          variant="underline"
           fieldClassName="record-name-field"
           className="record-name-input"
           required
@@ -424,36 +452,42 @@ function ControlsDemo() {
           description="允许范围为 10 到 100 毫秒。"
           error={validInterval ? undefined : '采样窗口须在 10 到 100 毫秒之间。'}
           renderControl={(props) => (
-            <Input {...props} type="number" min={10} max={100} required value={interval}
+            <Input {...props} numberStyle="plain" type="number" min={10} max={100} required value={interval}
               onChange={(event) => setIntervalValue(event.target.value)} />
           )}
         />
         <Field
           label="模拟增益"
           description="用方向键微调增益。"
+          describedBy={gainUnitId}
+          error={gain.invalid ? `增益须为 ${gainRange.min} 到 ${gainRange.max} 之间的整数。` : undefined}
           renderControl={(props) => (
             <div className="gain-control">
               <Slider
-                {...props}
-                min={-12}
-                max={12}
-                value={gain}
-                aria-valuetext={`${gain} dB`}
-                onChange={(event) => setGain(event.currentTarget.valueAsNumber)}
+                {...gainRange}
+                aria-labelledby={props['aria-labelledby']}
+                aria-describedby={props['aria-describedby']}
+                aria-valuetext={`${gain.value} dB`}
+                value={gain.value}
+                onChange={changeGain}
               />
-              <output>{gain} dB</output>
+              <div className="gain-value">
+                <Input {...props} {...gainRange} numberStyle="plain" type="number" required
+                  value={gain.text} onChange={changeGain} />
+                <span className="muted" id={gainUnitId}>dB</span>
+              </div>
             </div>
           )}
         />
         <Toolbar label="记录操作">
-          <Button type="submit" variant="primary" disabled={!name.trim() || !validInterval}>
+          <Button type="submit" variant="primary" disabled={!name.trim() || !validInterval || gain.invalid}>
             保存
           </Button>
           <Button
             onClick={() => {
               setName('现场录音');
               setIntervalValue('40');
-              setGain(0);
+              setGain(initialGain);
               setSaved('');
             }}
           >

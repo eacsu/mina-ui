@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useImperativeHandle, useRef } from 'react';
 import type { ComponentPropsWithRef, HTMLAttributes, ReactNode } from 'react';
 import { Search } from 'lucide-react';
 
@@ -39,11 +39,51 @@ export function IconButton({
     </Button>
   );
 }
-export type InputProps = ComponentPropsWithRef<'input'>;
-export function Input({ className = '', ...props }: InputProps) {
-  return <input className={'mi-input ' + className} {...props} />;
+export type InputProps = ComponentPropsWithRef<'input'> & {
+  variant?: 'outlined' | 'underline';
+  numberStyle?: 'native' | 'plain';
+};
+export function Input({
+  className = '',
+  variant = 'outlined',
+  numberStyle = variant === 'underline' ? 'plain' : 'native',
+  type,
+  ref,
+  ...props
+}: InputProps) {
+  const plainNumber = type === 'number' && numberStyle === 'plain';
+  const input = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => input.current!, []);
+
+  useEffect(() => {
+    const element = input.current;
+    if (!element || !plainNumber) return;
+
+    const stepOnWheel = (event: WheelEvent) => {
+      if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+        Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
+        !element.matches(':focus') || element.matches(':disabled') || element.readOnly) return;
+
+      event.preventDefault();
+      if (element.step.toLowerCase() === 'any') return;
+
+      const previous = element.value;
+      if (event.deltaY < 0) element.stepUp();
+      else element.stepDown();
+      if (element.value !== previous) {
+        element.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      }
+    };
+
+    element.addEventListener('wheel', stepOnWheel, { passive: false });
+    return () => element.removeEventListener('wheel', stepOnWheel);
+  }, [plainNumber]);
+
+  const variantClass = variant === 'underline' ? ' mi-input-underline' : '';
+  const numberClass = plainNumber ? ' mi-input-number' : '';
+  return <input className={`mi-input${variantClass}${numberClass} ${className}`} {...props} type={type} ref={input} />;
 }
-export function SearchInput({ className = '', ...props }: InputProps) {
+export function SearchInput({ className = '', ...props }: ComponentPropsWithRef<'input'>) {
   return (
     <span className={'mi-search ' + className}>
       <Search aria-hidden="true" />

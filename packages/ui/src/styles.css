@@ -49,6 +49,11 @@
   --mi-accent-muted: #607d99;
   --mi-on-accent: #080a0d;
   --mi-focus: #789fbe;
+  --mi-input-border: var(--mi-av-forged-blue);
+  --mi-input-border-focus: var(--mi-av-startrace);
+  --mi-slider-fill: var(--mi-accent-muted);
+  --mi-slider-track-color: var(--mi-border);
+  --mi-checkbox-fill: var(--mi-accent-muted);
 }
 
 .mina-ui[data-theme='vallum'] {
@@ -69,6 +74,11 @@
   --mi-accent-muted: #dce4e0;
   --mi-on-accent: #252a2a;
   --mi-focus: #78968f;
+  --mi-input-border: var(--mi-av-verdigris-frost);
+  --mi-input-border-focus: var(--mi-av-rampart-shade);
+  --mi-slider-fill: var(--mi-av-rampart-shade);
+  --mi-slider-track-color: var(--mi-av-verdigris-frost);
+  --mi-checkbox-fill: var(--mi-av-rampart-shade);
 }
 
 /* Theme values above mirror the locked Abyssus · Vallum v1.1 tokens. */
@@ -189,6 +199,43 @@
 .mi-input:focus-visible {
   outline-offset: 1px;
 }
+.mi-input-underline {
+  border: 0;
+  border-block-end: 1px solid;
+  border-radius: 0;
+  line-height: 1.35;
+  padding-block: max(0px, calc(var(--mi-av-control-h, 40px) - 1lh - 3px)) 1px;
+}
+.mi-input-underline:focus-visible {
+  outline: none;
+}
+.mi-input-number {
+  appearance: textfield;
+  padding-inline: 4px;
+  text-align: center;
+}
+:is(.mi-input-underline, .mi-input-number) {
+  border-color: var(--mi-input-border);
+}
+:is(.mi-input-underline, .mi-input-number):focus {
+  border-color: var(--mi-input-border-focus);
+}
+:is(.mi-input-underline, .mi-input-number)[aria-invalid='true'] {
+  border-color: var(--mi-av-danger);
+}
+.mi-input-number[aria-invalid='true']:where(:not(.mi-input-underline)):focus {
+  border-color: color-mix(in srgb, var(--mi-av-danger) 75%, var(--mi-text-primary));
+}
+@media (forced-colors: none) {
+  .mi-input-number:where(:not(.mi-input-underline)):focus-visible {
+    outline: none;
+  }
+}
+.mi-input-number::-webkit-inner-spin-button,
+.mi-input-number::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
 .mi-search {
   display: inline-flex;
   align-items: center;
@@ -206,11 +253,39 @@
   padding-left: 38px;
 }
 .mi-checkbox {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
   width: 16px;
   height: 16px;
   flex: 0 0 16px;
   margin: 0;
-  accent-color: var(--mi-primary-fill);
+  border: 1px solid var(--mi-text-tertiary);
+  border-radius: 4px;
+  background: transparent;
+}
+.mi-checkbox:hover:enabled:not(:checked, :indeterminate) {
+  background: var(--mi-hover);
+}
+.mi-checkbox:is(:checked, :indeterminate) {
+  border-color: var(--mi-checkbox-fill);
+  background: var(--mi-checkbox-fill);
+}
+.mi-checkbox:checked::before {
+  content: '';
+  width: 7px;
+  height: 4px;
+  border: solid var(--mi-bg-primary);
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.mi-checkbox:indeterminate::before {
+  content: '';
+  width: 7px;
+  height: 2px;
+  border: 0;
+  background: var(--mi-bg-primary);
+  transform: none;
 }
 .mi-checkbox:enabled,
 .mi-slider:enabled {
@@ -239,8 +314,8 @@
   border-radius: 4px;
   background: linear-gradient(
     var(--mi-slider-direction),
-    var(--mi-accent-strong) var(--mi-slider-progress),
-    var(--mi-text-tertiary) var(--mi-slider-progress)
+    var(--mi-slider-fill) var(--mi-slider-progress),
+    var(--mi-slider-track-color) var(--mi-slider-progress)
   );
 }
 .mi-slider::-webkit-slider-thumb {
@@ -250,24 +325,24 @@
   margin-top: calc((var(--mi-slider-track-size) - var(--mi-slider-thumb-size)) / 2);
   border: 0;
   border-radius: 50%;
-  background: var(--mi-accent-strong);
+  background: var(--mi-slider-fill);
 }
 .mi-slider::-moz-range-track {
   height: var(--mi-slider-track-size);
   border-radius: 4px;
-  background: var(--mi-text-tertiary);
+  background: var(--mi-slider-track-color);
 }
 .mi-slider::-moz-range-progress {
   height: var(--mi-slider-track-size);
   border-radius: 4px;
-  background: var(--mi-accent-strong);
+  background: var(--mi-slider-fill);
 }
 .mi-slider::-moz-range-thumb {
   width: var(--mi-slider-thumb-size);
   height: var(--mi-slider-thumb-size);
   border: 0;
   border-radius: 50%;
-  background: var(--mi-accent-strong);
+  background: var(--mi-slider-fill);
 }
 .mi-field,
 .mi-group {
@@ -575,6 +650,15 @@
   }
 }
 @media (forced-colors: active) {
+  .mi-checkbox {
+    appearance: auto;
+  }
+  .mi-checkbox:is(:checked, :indeterminate)::before {
+    content: none;
+  }
+  .mi-input-underline:focus-visible {
+    outline: 2px solid Highlight;
+  }
   .mi-slider {
     appearance: auto;
   }

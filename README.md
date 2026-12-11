@@ -79,4 +79,6 @@ export function App() {
 
 `Field` 通过 `renderControl` 传递标签、说明和错误的关联属性；原生输入快捷用法使用 `TextField`。`Field.className` 和 `TextField.fieldClassName` 设置字段根节点的类名，两者均可用 `classNames.label`、`classNames.description`、`classNames.error` 排列各部分。`TextField.className` 指向输入框。可在主题容器或局部分组覆盖 `--mi-av-control-h`，默认高度为 40px。
 
+`Input` 和 `TextField` 默认使用四边框（`variant="outlined"`）。编辑紧凑参数或滑块旁的精确数值时，可用 `variant="underline"` 只显示底边。两种样式都支持键盘焦点和原生表单操作。
+
 `Slider` 和 `Checkbox` 保留原生输入的键盘操作、表单行为与 ref，并使用主题样式。滑块通过 `min`、`max`、`step` 配置范围，使用 `value` 或 `defaultValue` 管理数值，`onChange` 提供原生输入事件。复选框通过 `checked` 或 `defaultChecked` 管理勾选状态。
