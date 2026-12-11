@@ -298,8 +298,27 @@ body,
   gap: 22px;
   align-items: center;
 }
+.gain-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  gap: 12px;
+  align-items: center;
+}
+.gain-control output {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
 .form-demo {
   max-width: 360px;
+}
+@media (min-width: 641px) {
+  .sampling-window {
+    grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr);
+    align-items: center;
+  }
+  .sampling-window-error {
+    grid-column: 2 / -1;
+  }
 }
 .scroll-demo {
   max-height: 220px;

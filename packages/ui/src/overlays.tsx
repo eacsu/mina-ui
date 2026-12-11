@@ -121,6 +121,8 @@ export function ContextMenu({ label, trigger, items, surface = 'solid' }: MenuPr
 }
 export interface InspectorProps {
   title: string;
+  description?: ReactNode;
+  closeLabel?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
@@ -130,6 +132,8 @@ export interface InspectorProps {
 }
 export function Inspector({
   title,
+  description,
+  closeLabel = '关闭检查器',
   open,
   onOpenChange,
   children,
@@ -139,6 +143,7 @@ export function Inspector({
 }: InspectorProps) {
   const portal = useThemePortal();
   const origin = useRef<Element | null>(null);
+  const hasDescription = description != null && typeof description !== 'boolean' && description !== '';
   return (
     <Dialog.Root
       open={open}
@@ -152,7 +157,7 @@ export function Inspector({
           <Dialog.Content
             className="mi-inspector mi-overlay"
             data-surface={surface}
-            aria-describedby={undefined}
+            {...(hasDescription ? {} : { 'aria-describedby': undefined })}
             onEscapeKeyDown={(event) => {
               if (!dismissible) event.preventDefault();
             }}
@@ -173,11 +178,16 @@ export function Inspector({
             <header>
               <Dialog.Title>{title}</Dialog.Title>
               <Dialog.Close asChild>
-                <IconButton label="关闭检查器" disabled={!dismissible}>
+                <IconButton label={closeLabel} disabled={!dismissible}>
                   <X />
                 </IconButton>
               </Dialog.Close>
             </header>
+            {hasDescription && (
+              <Dialog.Description asChild>
+                <div className="mi-inspector-description">{description}</div>
+              </Dialog.Description>
+            )}
             {children}
           </Dialog.Content>
         </Dialog.Portal>

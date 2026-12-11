@@ -68,6 +68,8 @@ test('导航、资源筛选和两种菜单共享收藏状态', async ({ page }, 
   await resource.click();
   const dialog = page.getByRole('dialog', { name: '语音片段集' });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: '关闭检查器' })).toBeVisible();
+  await expect(dialog).not.toHaveAttribute('aria-describedby');
   await expect(dialog).toHaveAttribute('data-surface', 'glass');
   await page.keyboard.press('Escape');
   await expect(resource).toBeFocused();
@@ -226,8 +228,9 @@ test('导入期间检查器拦截关闭，结束后归还焦点', async ({ page 
   const trigger = page.getByRole('button', { name: '查看样本属性' });
   await trigger.click();
   const panel = page.getByRole('dialog');
+  await expect(panel).toHaveAccessibleDescription('确认导入后将更新当前样本属性。');
   await panel.getByRole('button', { name: '模拟导入' }).click();
-  const close = panel.getByRole('button', { name: '关闭检查器' });
+  const close = panel.getByRole('button', { name: '关闭样本属性' });
   await expect(close).toBeDisabled();
   await page.keyboard.press('Escape');
   await page.mouse.click(4, 4);
@@ -257,12 +260,19 @@ test('顶栏支持自定义导航并省略空导航', async ({ page }, info) => 
 
 test('字段关联标签、单位、说明和错误，并响应控件高度', async ({ page }) => {
   await page.goto('/#components/controls');
+  const row = page.locator('.sampling-window');
   const input = page.getByRole('spinbutton', { name: /采样窗口/ });
+  await expect(row.locator('.sampling-window-label')).toHaveText('采样窗口 （ms）');
+  await expect(row.locator('.sampling-window-help')).toBeVisible();
+  await expect(page.locator('.record-name-field .record-name-input')).toHaveAccessibleName('记录名称');
   await expect(input).toHaveAccessibleDescription('允许范围为 10 到 100 毫秒。');
+  await expect.poll(() => row.evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length))
+    .toBe(page.viewportSize()!.width >= 641 ? 3 : 1);
   await expect(input).toHaveCSS('height', '40px');
   await page.getByRole('checkbox', { name: '紧凑控件' }).check();
   await expect(input).toHaveCSS('height', '32px');
   await input.fill('5');
+  await expect(row.locator('.sampling-window-error')).toHaveText('采样窗口须在 10 到 100 毫秒之间。');
   await expect(input).toHaveAttribute('aria-invalid', 'true');
   await expect(input).toHaveAccessibleDescription(/采样窗口须在 10 到 100 毫秒之间/);
   await expect(page.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
@@ -317,4 +327,27 @@ test('两套主题的选中项次要文字对比度达到 4.5', async ({ page })
     });
     expect(ratio).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+test('滑块和复选框支持原生键盘操作', async ({ page }) => {
+  await page.goto('/#components/controls');
+  const slider = page.getByRole('slider', { name: '模拟增益' });
+  await expect(slider).toHaveValue('0');
+  await slider.focus();
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('1');
+  await expect(slider).toHaveAttribute('aria-valuetext', '1 dB');
+  await expect(page.getByText('1 dB', { exact: true })).toBeVisible();
+  await expect.poll(() => slider.evaluate((node) => (
+    Number.parseFloat(node.style.getPropertyValue('--mi-slider-progress'))
+  ))).toBeCloseTo(54.17, 2);
+
+  const compact = page.getByRole('checkbox', { name: '紧凑控件' });
+  await compact.focus();
+  await compact.press('Space');
+  await expect(compact).toBeChecked();
+  await expect(slider).toHaveCSS('height', '32px');
+  await page.getByRole('button', { name: '重置', exact: true }).click();
+  await expect(slider).toHaveValue('0');
+  await expect(slider).toHaveCSS('--mi-slider-progress', '50%');
 });

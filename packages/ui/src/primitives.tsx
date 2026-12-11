@@ -58,8 +58,16 @@ export interface FieldControlProps {
   'aria-invalid'?: true;
 }
 
+export interface FieldClassNames {
+  label?: string;
+  description?: string;
+  error?: string;
+}
+
 export interface FieldProps {
   id?: string;
+  className?: string;
+  classNames?: FieldClassNames;
   label: ReactNode;
   description?: ReactNode;
   error?: ReactNode;
@@ -67,7 +75,16 @@ export interface FieldProps {
   renderControl: (props: FieldControlProps) => ReactNode;
 }
 
-export function Field({ id, label, description, error, describedBy, renderControl }: FieldProps) {
+export function Field({
+  id,
+  className,
+  classNames,
+  label,
+  description,
+  error,
+  describedBy,
+  renderControl,
+}: FieldProps) {
   const fallback = useId();
   const controlId = id ?? fallback;
   const labelId = `${controlId}-label`;
@@ -78,24 +95,36 @@ export function Field({ id, label, description, error, describedBy, renderContro
   if (errorId) references.add(errorId);
 
   return (
-    <div className="mi-field">
-      <label id={labelId} htmlFor={controlId}>{label}</label>
+    <div className={className ? `mi-field ${className}` : 'mi-field'}>
+      <label id={labelId} htmlFor={controlId} className={classNames?.label}>{label}</label>
       {renderControl({
         id: controlId,
         'aria-labelledby': labelId,
         'aria-describedby': references.size ? [...references].join(' ') : undefined,
         'aria-invalid': errorId ? true : undefined,
       })}
-      {descriptionId && <div id={descriptionId} className="mi-field-description">{description}</div>}
-      {errorId && <div id={errorId} className="mi-field-error" role="alert">{error}</div>}
+      {descriptionId && (
+        <div id={descriptionId} className={`mi-field-description ${classNames?.description ?? ''}`}>
+          {description}
+        </div>
+      )}
+      {errorId && (
+        <div id={errorId} className={`mi-field-error ${classNames?.error ?? ''}`} role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 }
 
-export type TextFieldProps = InputProps & Pick<FieldProps, 'label' | 'description' | 'error'>;
+export type TextFieldProps = InputProps & Pick<FieldProps, 'label' | 'description' | 'error' | 'classNames'> & {
+  fieldClassName?: string;
+};
 
 export function TextField({
   id,
+  fieldClassName,
+  classNames,
   label,
   description,
   error,
@@ -105,6 +134,8 @@ export function TextField({
   return (
     <Field
       id={id}
+      className={fieldClassName}
+      classNames={classNames}
       label={label}
       description={description}
       error={error}

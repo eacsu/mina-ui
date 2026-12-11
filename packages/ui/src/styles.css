@@ -205,6 +205,70 @@
   width: 100%;
   padding-left: 38px;
 }
+.mi-checkbox {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 0;
+  accent-color: var(--mi-primary-fill);
+}
+.mi-checkbox:enabled,
+.mi-slider:enabled {
+  cursor: pointer;
+}
+.mi-slider {
+  --mi-slider-direction: to right;
+  --mi-slider-progress: 0%;
+  --mi-slider-track-size: 4px;
+  --mi-slider-thumb-size: 14px;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: var(--mi-av-control-h, 40px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.mi-slider:dir(rtl) {
+  --mi-slider-direction: to left;
+}
+.mi-slider::-webkit-slider-runnable-track {
+  height: var(--mi-slider-track-size);
+  border-radius: 4px;
+  background: linear-gradient(
+    var(--mi-slider-direction),
+    var(--mi-accent-strong) var(--mi-slider-progress),
+    var(--mi-text-tertiary) var(--mi-slider-progress)
+  );
+}
+.mi-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--mi-slider-thumb-size);
+  height: var(--mi-slider-thumb-size);
+  margin-top: calc((var(--mi-slider-track-size) - var(--mi-slider-thumb-size)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--mi-accent-strong);
+}
+.mi-slider::-moz-range-track {
+  height: var(--mi-slider-track-size);
+  border-radius: 4px;
+  background: var(--mi-text-tertiary);
+}
+.mi-slider::-moz-range-progress {
+  height: var(--mi-slider-track-size);
+  border-radius: 4px;
+  background: var(--mi-accent-strong);
+}
+.mi-slider::-moz-range-thumb {
+  width: var(--mi-slider-thumb-size);
+  height: var(--mi-slider-thumb-size);
+  border: 0;
+  border-radius: 50%;
+  background: var(--mi-accent-strong);
+}
 .mi-field,
 .mi-group {
   display: grid;
@@ -492,6 +556,10 @@
   font-size: 20px;
   margin: 0;
 }
+.mi-inspector-description {
+  margin-bottom: 16px;
+  color: var(--mi-text-secondary);
+}
 @supports not (scrollbar-width: thin) {
   .mina-ui ::-webkit-scrollbar {
     width: 8px;
@@ -507,6 +575,14 @@
   }
 }
 @media (forced-colors: active) {
+  .mi-slider {
+    appearance: auto;
+  }
+  .mi-slider::-webkit-slider-runnable-track { all: revert; }
+  .mi-slider::-webkit-slider-thumb { all: revert; }
+  .mi-slider::-moz-range-track { all: revert; }
+  .mi-slider::-moz-range-progress { all: revert; }
+  .mi-slider::-moz-range-thumb { all: revert; }
   .mina-ui,
   .mina-ui :where(*) {
     scrollbar-color: auto;

@@ -20,6 +20,7 @@ import {
   Card,
   CardAction,
   CardActions,
+  Checkbox,
   ContextMenu,
   Dropdown,
   Field,
@@ -31,6 +32,7 @@ import {
   ObjectTitle,
   ScrollArea,
   SearchInput,
+  Slider,
   Tabs,
   TextField,
   Toolbar,
@@ -307,6 +309,8 @@ function InspectDemo() {
       </Toolbar>
       <Inspector
         title="样本属性"
+        description="确认导入后将更新当前样本属性。"
+        closeLabel="关闭样本属性"
         open={open}
         onOpenChange={setOpen}
         surface={surface}
@@ -378,6 +382,7 @@ function ControlsDemo() {
   const [name, setName] = useState('现场录音');
   const [interval, setIntervalValue] = useState('40');
   const [compact, setCompact] = useState(false);
+  const [gain, setGain] = useState(0);
   const validInterval = interval.trim() !== '' && Number(interval) >= 10 && Number(interval) <= 100;
   const [saved, setSaved] = useState('');
   return (
@@ -391,11 +396,16 @@ function ControlsDemo() {
     >
       <Group title="采样设置">
         <label className="choice-label">
-          <input type="checkbox" checked={compact} onChange={(event) => setCompact(event.target.checked)} />
+          <Checkbox
+            checked={compact}
+            onChange={(event) => setCompact(event.target.checked)}
+          />
           紧凑控件
         </label>
         <TextField
           label="记录名称"
+          fieldClassName="record-name-field"
+          className="record-name-input"
           required
           value={name}
           onChange={(e) => {
@@ -404,12 +414,35 @@ function ControlsDemo() {
           }}
         />
         <Field
+          className="sampling-window"
+          classNames={{
+            label: 'sampling-window-label',
+            description: 'sampling-window-help',
+            error: 'sampling-window-error',
+          }}
           label={<>采样窗口 <small>（ms）</small></>}
           description="允许范围为 10 到 100 毫秒。"
           error={validInterval ? undefined : '采样窗口须在 10 到 100 毫秒之间。'}
           renderControl={(props) => (
             <Input {...props} type="number" min={10} max={100} required value={interval}
               onChange={(event) => setIntervalValue(event.target.value)} />
+          )}
+        />
+        <Field
+          label="模拟增益"
+          description="用方向键微调增益。"
+          renderControl={(props) => (
+            <div className="gain-control">
+              <Slider
+                {...props}
+                min={-12}
+                max={12}
+                value={gain}
+                aria-valuetext={`${gain} dB`}
+                onChange={(event) => setGain(event.currentTarget.valueAsNumber)}
+              />
+              <output>{gain} dB</output>
+            </div>
           )}
         />
         <Toolbar label="记录操作">
@@ -420,6 +453,7 @@ function ControlsDemo() {
             onClick={() => {
               setName('现场录音');
               setIntervalValue('40');
+              setGain(0);
               setSaved('');
             }}
           >
