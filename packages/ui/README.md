@@ -19,10 +19,12 @@ export function App() {
 
 主题按钮按跟随系统、浅色、深色的顺序循环。显示器、太阳、月亮图标分别表示当前偏好。传入 `storageKey` 可保存偏好，受控应用使用 `preference` 和 `onPreferenceChange`。
 
-菜单项需要稳定的 `id` 和动作。可使用 `onSelect(event)` 中的 `event.preventDefault()` 保持菜单打开。检查器使用 `dismissible={false}` 暂停用户关闭。
+菜单项需要稳定的 `id` 和动作。可使用 `onSelect(event)` 中的 `event.preventDefault()` 保持菜单打开。检查器使用 `closeLabel` 自定义关闭名称，`description` 渲染并关联简短的对话框说明，`dismissible={false}` 暂停用户关闭。
 
 顶栏可传 `links` 快速生成导航，或者通过 `navigation`、`mobileNavigation`、`themeControl` 替换各区域。
 
-`Field` 通过 `renderControl` 传递标签、说明和错误的关联属性；原生输入快捷用法使用 `TextField`。可在主题容器或局部分组覆盖 `--mi-av-control-h`，默认高度为 40px。
+`Field` 通过 `renderControl` 传递标签、说明和错误的关联属性；原生输入快捷用法使用 `TextField`。`Field.className` 和 `TextField.fieldClassName` 设置字段根节点的类名，两者均可用 `classNames.label`、`classNames.description`、`classNames.error` 排列各部分。`TextField.className` 指向输入框。可在主题容器或局部分组覆盖 `--mi-av-control-h`，默认高度为 40px。
+
+`Slider` 和 `Checkbox` 保留原生输入的键盘操作、表单行为与 ref，并使用主题样式。滑块通过 `min`、`max`、`step` 配置范围，使用 `value` 或 `defaultValue` 管理数值，`onChange` 提供原生输入事件。复选框通过 `checked` 或 `defaultChecked` 管理勾选状态。
 
 可操作卡片使用 `CardAction` 和并列的 `CardActions`。按钮用 `selected` 显示选中配色，按用途传入 `aria-current` 或 `aria-pressed`。
