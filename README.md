@@ -32,7 +32,7 @@ pnpm test
 pnpm add @eacsu/mina-ui
 ```
 
-安装已发布的预发布版时，指定完整版本，例如 `pnpm add @eacsu/mina-ui@0.1.1-alpha.2`。
+安装已发布的预发布版时，指定完整版本，例如 `pnpm add @eacsu/mina-ui@0.1.2-alpha.1`。
 
 本地验证时，在本仓库根目录生成包含组件、样式和类型的安装包：
 
@@ -43,7 +43,7 @@ pnpm pack:ui
 在另一个已有 React 19 和 React DOM 19 的项目中引用生成的文件：
 
 ```bash
-pnpm add /workspace/libs/mina-ui/artifacts/eacsu-mina-ui-0.1.1-alpha.2.tgz
+pnpm add /workspace/libs/mina-ui/artifacts/eacsu-mina-ui-0.1.2-alpha.1.tgz
 ```
 
 在同一个 pnpm workspace 中开发时可用 `"@eacsu/mina-ui": "workspace:*"`。
