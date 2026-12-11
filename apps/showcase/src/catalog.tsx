@@ -1,0 +1,469 @@
+import { useRef, useState } from 'react';
+import {
+  AlignHorizontalJustifyStart,
+  BookOpen,
+  Check,
+  ChevronDown,
+  Copy,
+  Ellipsis,
+  Layers,
+  List,
+  MenuSquare,
+  PanelRight,
+  PanelTop,
+  Palette,
+  Rows3,
+  TextCursorInput,
+} from 'lucide-react';
+import {
+  Button,
+  Card,
+  ContextMenu,
+  Dropdown,
+  Field,
+  Group,
+  IconButton,
+  Inspector,
+  ListRow,
+  ObjectTitle,
+  ScrollArea,
+  SearchInput,
+  Tabs,
+  Toolbar,
+  TopBar,
+  useMinaTheme,
+  type Surface,
+} from '@eacsu/mina-ui';
+import { Mark, ThemeSample } from './identity';
+
+const entries = [
+  {
+    slug: 'themes',
+    group: '设计基础',
+    title: '表面与主题',
+    icon: Palette,
+    desc: '选择白垣或苍渊，预览整套组件的底色、文字与交互状态。',
+  },
+  {
+    slug: 'topbar',
+    group: '导航',
+    title: '全局顶栏',
+    icon: PanelTop,
+    desc: '品牌、页面导航与主题入口共享画布底色。缩窄窗口，导航会收进菜单。',
+  },
+  {
+    slug: 'tabs',
+    group: '导航',
+    title: '横向标签',
+    icon: AlignHorizontalJustifyStart,
+    desc: '短下划线标记当前视图。聚焦标签后，可以用左右方向键切换。',
+  },
+  {
+    slug: 'menus',
+    group: '浮层',
+    title: '菜单与右键',
+    icon: MenuSquare,
+    desc: '在对象上点右键，或打开更多菜单。两种入口提供相同的操作。',
+  },
+  {
+    slug: 'inspector',
+    group: '浮层',
+    title: '检查器',
+    icon: PanelRight,
+    desc: '在当前对象旁查看属性。试试实底与半透明虚化两种表面。',
+  },
+  {
+    slug: 'cards',
+    group: '内容',
+    title: '卡片与列表',
+    icon: Layers,
+    desc: '观察普通分组、带边界的独立对象与可操作卡片的差别。',
+  },
+  {
+    slug: 'controls',
+    group: '内容',
+    title: '表单与工具栏',
+    icon: TextCursorInput,
+    desc: '用间距组织字段，让操作的视觉分量跟随它的用途。',
+  },
+  {
+    slug: 'scroll',
+    group: '内容',
+    title: '滚动区域',
+    icon: Rows3,
+    desc: '横向、纵向都使用原生滚动。轨道融入底色，滑块随主题变化。',
+  },
+];
+export const defaultEntry = entries[0].slug;
+const snippets: Record<string, string> = {
+  themes: '<ThemeProvider storageKey="mina-ui:theme">\n  <App />\n</ThemeProvider>',
+  topbar:
+    '<TopBar sticky brand="Mina UI"\n  links={[{ label: "组件", href: "#components", current: true }]} />',
+  tabs: '<Tabs label="对象视图" items={[\n  { value: "overview", label: "概览", content: <Overview /> },\n  { value: "files", label: "文件", content: <Files /> }\n]} />',
+  menus:
+    '<ContextMenu label="对象操作" trigger={<button>样本记录</button>} items={actions} />\n<Dropdown label="对象操作" trigger={<Button>更多</Button>} items={actions} />',
+  inspector:
+    '<Inspector title="样本属性" open={open} onOpenChange={setOpen} surface="glass">\n  <ObjectTitle title="采样率" meta="48 kHz" />\n</Inspector>',
+  cards:
+    '<Card outlined onActivate={openDetails} label="打开样本">\n  <ObjectTitle title="样本记录" meta="field-recording" />\n</Card>',
+  controls:
+    '<Group title="采样设置">\n  <Field label="记录名称" value={name} onChange={e => setName(e.target.value)} />\n  <Toolbar label="记录操作"><Button onClick={save}>保存</Button></Toolbar>\n</Group>',
+  scroll:
+    '<ScrollArea label="样本记录" style={{ maxHeight: 240 }}>\n  {records.map(record => <ListRow key={record.id}>{record.name}</ListRow>)}\n</ScrollArea>',
+};
+
+function ThemeDemo() {
+  const { theme } = useMinaTheme();
+  const roles =
+    theme === 'vallum'
+      ? [
+          ['画布', 'pale-stone', '石素', '#F8F7F2'],
+          ['内容', 'ivory', '象牙', '#EEECE5'],
+          ['轻强调', 'patina-mist', '雾青', '#DCE4E0'],
+          ['主文字', 'ink-bone', '墨骨', '#252A2A'],
+        ]
+      : [
+          ['画布', 'abyss', '深渊', '#080A0D'],
+          ['内容', 'nocturne', '夜海', '#111820'],
+          ['轻强调', 'forged-blue', '铸铁', '#273746'],
+          ['主文字', 'starleaf', '星笺', '#E7EEF4'],
+        ];
+  return (
+    <>
+      <h2>主题预览</h2>
+      <div className="theme-pair">
+        <ThemeSample value="vallum" />
+        <ThemeSample value="abyssus" />
+      </div>
+      <h2>当前配色</h2>
+      <div className="role-list">
+        {roles.map(([role, color, name, hex]) => (
+          <div className="color-role" key={role}>
+            <i style={{ background: `var(--mi-av-${color})` }} />
+            <span>
+              {role}
+              <small>{name}</small>
+            </span>
+            <code>{hex}</code>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+function HeaderDemo() {
+  const [page, setPage] = useState('归档');
+  return (
+    <div
+      className="embedded-header"
+      onClick={(event) => {
+        const a = (event.target as Element).closest('a');
+        if (a) {
+          event.preventDefault();
+          setPage(a.textContent ?? '归档');
+        }
+      }}
+    >
+      <TopBar
+        brand={
+          <>
+            <Mark />
+            档案室
+          </>
+        }
+        links={['归档', '设置'].map((label) => ({
+          label,
+          href: '#' + encodeURIComponent(label),
+          current: label === page,
+        }))}
+      />
+      <div className="mini-page">
+        <ObjectTitle title={page} meta={page === '归档' ? '样本记录与版本' : '工作区偏好'} />
+      </div>
+    </div>
+  );
+}
+function TabDemo() {
+  return (
+    <Tabs
+      label="对象视图"
+      items={[
+        {
+          value: 'overview',
+          label: '概览',
+          content: <ObjectTitle title="声学样本集" meta="16 kHz · 单声道" />,
+        },
+        {
+          value: 'files',
+          label: '文件',
+          content: <ObjectTitle title="field-recording.wav" meta="WAV · 18 秒" />,
+        },
+        {
+          value: 'history',
+          label: '版本',
+          content: <ObjectTitle title="初始版本" meta="v1 · 1 个文件" />,
+        },
+      ]}
+    />
+  );
+}
+function MenuDemo() {
+  const [saved, setSaved] = useState(false);
+  const items = [{ label: saved ? '取消收藏' : '收藏', onSelect: () => setSaved(!saved) }];
+  return (
+    <div className="demo-menu">
+      <ContextMenu
+        items={items}
+        label="样本操作"
+        trigger={
+          <button
+            className="context-target"
+            type="button"
+            onClick={() => setSaved(!saved)}
+            aria-label={saved ? '取消收藏样本记录' : '收藏样本记录'}
+          >
+            <BookOpen />
+            <ObjectTitle title="样本记录" meta={saved ? '已收藏' : '未收藏'} />
+          </button>
+        }
+      />
+      <Dropdown
+        label="样本操作"
+        items={items}
+        trigger={
+          <IconButton label="样本的更多操作">
+            <Ellipsis />
+          </IconButton>
+        }
+      />
+    </div>
+  );
+}
+function InspectDemo() {
+  const [surface, setSurface] = useState<Surface>('glass');
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Toolbar label="浮层示例">
+        <label className="choice-label">
+          表面
+          <select value={surface} onChange={(e) => setSurface(e.target.value as Surface)}>
+            <option value="solid">实底</option>
+            <option value="glass">半透明虚化</option>
+          </select>
+        </label>
+        <Button onClick={() => setOpen(true)}>
+          <PanelRight />
+          查看样本属性
+        </Button>
+      </Toolbar>
+      <Inspector title="样本属性" open={open} onOpenChange={setOpen} surface={surface}>
+        <Group title="音频">
+          <ObjectTitle title="field-recording.wav" meta="48 kHz · 单声道 · 18 秒" />
+        </Group>
+      </Inspector>
+    </>
+  );
+}
+function CardDemo() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="card-demo">
+      <Group title="普通分组">
+        <ListRow>
+          <ObjectTitle title="采样率" meta="48 kHz" />
+        </ListRow>
+      </Group>
+      <Card outlined>
+        <ObjectTitle title="基线样本" meta="只读记录" />
+      </Card>
+      <Card outlined label="打开样本记录" onActivate={() => setOpen(true)}>
+        <ObjectTitle title="现场样本" meta="查看详情 →" />
+      </Card>
+      <Inspector open={open} onOpenChange={setOpen} title="现场样本">
+        <ObjectTitle title="时长" meta="18 秒" />
+      </Inspector>
+    </div>
+  );
+}
+function ControlsDemo() {
+  const [name, setName] = useState('现场录音');
+  const [saved, setSaved] = useState('');
+  return (
+    <form
+      className="form-demo"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSaved(name.trim());
+      }}
+    >
+      <Group title="采样设置">
+        <Field
+          label="记录名称"
+          required
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setSaved('');
+          }}
+        />
+        <Toolbar label="记录操作">
+          <Button type="submit" variant="primary" disabled={!name.trim()}>
+            保存
+          </Button>
+          <Button
+            onClick={() => {
+              setName('现场录音');
+              setSaved('');
+            }}
+          >
+            重置
+          </Button>
+        </Toolbar>
+        <span className="muted" role="status">
+          {saved && '已保存 · ' + saved}
+        </span>
+      </Group>
+    </form>
+  );
+}
+function ScrollDemo() {
+  return (
+    <ScrollArea label="采样记录" className="scroll-demo">
+      <table>
+        <thead>
+          <tr>
+            {['记录标识', '文件名', '采样率', '声道', '格式'].map((s) => (
+              <th key={s}>{s}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Array.from({ length: 36 }, (_, i) => (
+            <tr key={i}>
+              <td>{String(i + 1).padStart(3, '0')}</td>
+              <td>recording-{i + 1}.wav</td>
+              <td>48 kHz</td>
+              <td>单声道</td>
+              <td>PCM 16-bit</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollArea>
+  );
+}
+const demos = {
+  themes: ThemeDemo,
+  topbar: HeaderDemo,
+  tabs: TabDemo,
+  menus: MenuDemo,
+  inspector: InspectDemo,
+  cards: CardDemo,
+  controls: ControlsDemo,
+  scroll: ScrollDemo,
+};
+
+function Snippet({ code }: { code: string }) {
+  const [status, setStatus] = useState('');
+  const sample = useRef<HTMLElement>(null);
+  async function copy() {
+    try {
+      if (!navigator.clipboard) throw new Error();
+      await navigator.clipboard.writeText(code);
+      setStatus('已复制');
+    } catch {
+      if (sample.current) {
+        const range = document.createRange();
+        range.selectNodeContents(sample.current);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      setStatus('请复制已选中的代码');
+    }
+  }
+  return (
+    <section className="snippet">
+      <div>
+        <h2>使用示例</h2>
+        <span role="status">{status}</span>
+        <IconButton label="复制使用示例" onClick={copy}>
+          {status === '已复制' ? <Check /> : <Copy />}
+        </IconButton>
+      </div>
+      <pre>
+        <code ref={sample}>{code}</code>
+      </pre>
+    </section>
+  );
+}
+export function Catalog({ slug }: { slug: string }) {
+  const entry = entries.find((item) => item.slug === slug) ?? entries[0];
+  const Demo = demos[entry.slug as keyof typeof demos];
+  const [search, setSearch] = useState('');
+  const filtered = entries.filter((e) => (e.title + e.group).includes(search.trim()));
+  return (
+    <div className="catalog">
+      <aside className="catalog-side">
+        <h2>组件目录</h2>
+        <SearchInput
+          aria-label="查找组件"
+          placeholder="查找组件"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <nav aria-label="组件目录">
+          {[...new Set(filtered.map((e) => e.group))].map((group) => (
+            <section key={group}>
+              <h3>{group}</h3>
+              {filtered
+                .filter((e) => e.group === group)
+                .map((e) => (
+                  <a
+                    href={'#components/' + e.slug}
+                    key={e.slug}
+                    aria-current={entry === e ? 'page' : undefined}
+                  >
+                    <e.icon />
+                    {e.title}
+                  </a>
+                ))}
+            </section>
+          ))}
+          {!filtered.length && <p>没有匹配的组件</p>}
+        </nav>
+      </aside>
+      <main className="catalog-main">
+        <div className="mobile-catalog">
+          <Dropdown
+            label="选择组件"
+            trigger={
+              <Button>
+                <List />
+                组件目录
+                <ChevronDown />
+              </Button>
+            }
+            items={entries.map((e) => ({ label: e.title, href: '#components/' + e.slug }))}
+          />
+        </div>
+        <article key={entry.slug}>
+          <h1>{entry.title}</h1>
+          <p className="intro">{entry.desc}</p>
+          {entry.slug === 'themes' ? (
+            <Demo />
+          ) : (
+            <>
+              <h2>交互预览</h2>
+              <div className="component-preview">
+                <Demo />
+              </div>
+            </>
+          )}
+          <Snippet code={snippets[entry.slug]} />
+        </article>
+      </main>
+    </div>
+  );
+}
