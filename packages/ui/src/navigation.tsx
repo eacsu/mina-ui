@@ -12,43 +12,59 @@ export interface NavigationLink {
 }
 export interface TopBarProps {
   brand: ReactNode;
-  links: NavigationLink[];
+  links?: NavigationLink[];
+  navigation?: ReactNode;
+  mobileNavigation?: ReactNode;
+  themeControl?: ReactNode;
   search?: ReactNode;
   actions?: ReactNode;
   sticky?: boolean;
 }
-export function TopBar({ brand, links, search, actions, sticky = false }: TopBarProps) {
+export function TopBar({
+  brand,
+  links = [],
+  navigation,
+  mobileNavigation,
+  themeControl,
+  search,
+  actions,
+  sticky = false,
+}: TopBarProps) {
+  const desktop = navigation === undefined && links.length ? (
+    <nav className="mi-topbar-links" aria-label="主导航">
+      {links.map((link) => (
+        <a key={link.href} href={link.href} aria-current={link.current ? 'page' : undefined}>
+          {link.label}
+        </a>
+      ))}
+    </nav>
+  ) : navigation;
+  const mobile = mobileNavigation === undefined && links.length ? (
+    <Dropdown
+      label="页面导航"
+      trigger={
+        <IconButton label="打开导航">
+          <Menu />
+        </IconButton>
+      }
+      items={links.map((link) => ({ id: link.href, ...link }))}
+    />
+  ) : mobileNavigation;
+  const theme = themeControl === undefined ? <ThemeToggle /> : themeControl;
+
   return (
     <header className={'mi-topbar' + (sticky ? ' mi-sticky' : '')}>
       <div className="mi-topbar-inner">
         <div className="mi-brand">{brand}</div>
-        <nav className="mi-desktop-nav" aria-label="主导航">
-          {links.map((link) => (
-            <a key={link.href} href={link.href} aria-current={link.current ? 'page' : undefined}>
-              {link.label}
-            </a>
-          ))}
-        </nav>
+        {desktop != null && <div className="mi-desktop-nav">{desktop}</div>}
         {search && <div className="mi-bar-search">{search}</div>}
-        <div className="mi-bar-end">
-          {actions}
-          <div className="mi-mobile-nav">
-            <Dropdown
-              label="页面导航"
-              trigger={
-                <IconButton label="打开导航">
-                  <Menu />
-                </IconButton>
-              }
-              items={links.map((link) => ({
-                label: link.label,
-                href: link.href,
-                current: link.current,
-              }))}
-            />
+        {(actions != null || mobile != null || theme != null) && (
+          <div className="mi-bar-end">
+            {actions}
+            {mobile != null && <div className="mi-mobile-nav">{mobile}</div>}
+            {theme}
           </div>
-          <ThemeToggle />
-        </div>
+        )}
       </div>
     </header>
   );

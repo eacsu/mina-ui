@@ -7,6 +7,7 @@
     "dev": "pnpm --filter @eacsu/mina-ui build && pnpm -r --parallel --filter @eacsu/mina-ui --filter @mina-ui/showcase dev",
     "build": "pnpm --filter @eacsu/mina-ui build && pnpm --filter @mina-ui/showcase build",
     "test": "playwright test",
+    "test:types": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext tests/contracts.ts",
     "preview": "pnpm --filter @mina-ui/showcase preview",
     "pack:ui": "pnpm --filter @eacsu/mina-ui build && pnpm --filter @eacsu/mina-ui pack --pack-destination ./artifacts"
   },

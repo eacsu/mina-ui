@@ -4,6 +4,7 @@ test('浏览器图标随系统明暗模式自动切换', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
   const favicon = page.locator('link[rel="icon"]');
+  await expect(page.locator('.showcase')).toHaveAttribute('data-theme', 'vallum');
   await expect(favicon).toHaveAttribute('href', /\/favicon-light\.svg$/);
 
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -28,7 +29,7 @@ test('同底顶栏、双主题、滚动与刷新', async ({ page }) => {
   await expect(root).toHaveAttribute('data-theme', 'abyssus');
   await expect(bar).toHaveCSS('background-color', await canvas());
   await expect(bar).toHaveCSS('border-bottom-width', '0px');
-  await bar.getByRole('button', { name: '切换到浅色' }).click();
+  await bar.getByRole('button', { name: /^主题偏好：跟随系统/ }).click();
   await expect(root).toHaveAttribute('data-theme', 'vallum');
   await page.reload();
   await expect(root).toHaveAttribute('data-theme', 'vallum');
@@ -171,4 +172,149 @@ test('目录滚动时完整显示搜索框的焦点环', async ({ page }, info) 
     );
   });
   expect(outlineFits).toBe(true);
+});
+
+test('三态主题恢复跟随系统，工作区换 key 时保留子控件状态', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const top = page.locator('.showcase > header');
+  const toggle = top.getByRole('button', { name: /^主题偏好：/ });
+  await expect(toggle).toHaveCount(1);
+  await expect(toggle.locator('.lucide-monitor')).toBeVisible();
+  await toggle.click();
+  await expect(toggle.locator('.lucide-sun')).toBeVisible();
+  await expect(page.locator('.showcase')).toHaveAttribute('data-theme', 'vallum');
+  await toggle.click();
+  await expect(toggle.locator('.lucide-moon')).toBeVisible();
+  await expect(page.locator('.showcase')).toHaveAttribute('data-theme', 'abyssus');
+  await toggle.click();
+  await expect(toggle.locator('.lucide-monitor')).toBeVisible();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('.showcase')).toHaveAttribute('data-theme', 'vallum');
+
+  const preview = page.locator('.workspace-theme-preview');
+  const workspaceToggle = preview.getByRole('button', { name: /^主题偏好：/ });
+  await workspaceToggle.click();
+  await workspaceToggle.click();
+  await preview.getByRole('textbox', { name: '工作区备注' }).fill('备注');
+  await page.getByRole('button', { name: '实验工作区' }).click();
+  await expect(workspaceToggle.locator('.lucide-monitor')).toBeVisible();
+  await expect(preview).toHaveAttribute('data-theme', 'vallum');
+  await page.getByRole('button', { name: '档案工作区' }).click();
+  await expect(workspaceToggle.locator('.lucide-moon')).toBeVisible();
+  await expect(preview).toHaveAttribute('data-theme', 'abyssus');
+  await expect(preview.getByRole('textbox', { name: '工作区备注' })).toHaveValue('备注');
+  await expect(page.locator('.theme-sample[data-theme="abyssus"]')).toBeVisible();
+});
+
+test('同名菜单项执行不同动作并可保持打开', async ({ page }) => {
+  await page.goto('/#components/menus');
+  await page.getByRole('button', { name: '样本的更多操作' }).click();
+  const menu = page.getByRole('menu');
+  const previews = menu.getByRole('menuitem', { name: /预览复制内容/ });
+  await previews.first().click();
+  await expect(page.getByText('复制内容 · 样本记录')).toBeVisible();
+  await previews.nth(1).click();
+  await expect(page.getByText('复制内容 · field-recording')).toBeVisible();
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: '归档' })).toBeDisabled();
+  await expect(menu.getByRole('menuitem', { name: '归档' })).not.toHaveAttribute('href');
+});
+
+test('导入期间检查器拦截关闭，结束后归还焦点', async ({ page }) => {
+  await page.goto('/#components/inspector');
+  const trigger = page.getByRole('button', { name: '查看样本属性' });
+  await trigger.click();
+  const panel = page.getByRole('dialog');
+  await panel.getByRole('button', { name: '模拟导入' }).click();
+  const close = panel.getByRole('button', { name: '关闭检查器' });
+  await expect(close).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.mouse.click(4, 4);
+  await expect(panel).toBeVisible();
+  await panel.getByRole('button', { name: '完成导入' }).click();
+  await expect(close).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test('顶栏支持自定义导航并省略空导航', async ({ page }, info) => {
+  await page.goto('/#components/topbar');
+  const preview = page.locator('.embedded-header');
+  const header = preview.locator('header');
+  await expect(header.getByRole('button', { name: /^主题偏好：/ })).toHaveCount(0);
+  if (info.project.name === 'mobile') {
+    await header.getByRole('button', { name: '切换档案页面' }).click();
+    await page.getByRole('menuitem', { name: '设置' }).click();
+  } else {
+    await header.getByRole('navigation', { name: '档案导航' }).getByRole('button', { name: '设置' }).click();
+  }
+  await expect(preview.getByText('工作区偏好')).toBeVisible();
+  await preview.getByRole('checkbox', { name: '显示档案导航' }).uncheck();
+  await expect(header.locator('.mi-desktop-nav, .mi-mobile-nav')).toHaveCount(0);
+});
+
+test('字段关联标签、单位、说明和错误，并响应控件高度', async ({ page }) => {
+  await page.goto('/#components/controls');
+  const input = page.getByRole('spinbutton', { name: /采样窗口/ });
+  await expect(input).toHaveAccessibleDescription('允许范围为 10 到 100 毫秒。');
+  await expect(input).toHaveCSS('height', '40px');
+  await page.getByRole('checkbox', { name: '紧凑控件' }).check();
+  await expect(input).toHaveCSS('height', '32px');
+  await input.fill('5');
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(input).toHaveAccessibleDescription(/采样窗口须在 10 到 100 毫秒之间/);
+  await expect(page.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
+  await input.fill('40');
+  await expect(input).not.toHaveAttribute('aria-invalid');
+  await expect(page.getByRole('button', { name: '保存', exact: true })).toBeEnabled();
+});
+
+test('卡片主操作和更多菜单独立，并可点击卡片展示区域打开详情', async ({ page }) => {
+  await page.goto('/#components/cards');
+  const action = page.getByRole('button', { name: '打开样本记录' });
+  const more = page.getByRole('button', { name: '现场样本的更多操作' });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: '收藏' }).click();
+  await expect(page.getByText('已收藏现场样本')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await action.focus();
+  await page.keyboard.press('Enter');
+  const panel = page.getByRole('dialog', { name: '现场样本' });
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await action.locator('xpath=ancestor::div[contains(@class, "mi-card")][1]').click({ position: { x: 8, y: 8 } });
+  await expect(panel).toBeVisible();
+});
+
+test('两套主题的选中项次要文字对比度达到 4.5', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/#components/cards');
+  const header = page.locator('.showcase > header');
+  const group = page.getByRole('group', { name: '矩阵选择' });
+  await group.getByRole('button', { name: /arbi-agc/ }).click();
+  const selected = group.getByRole('button', { name: /arbi-agc/ });
+  await expect(selected).toHaveAttribute('aria-current', 'true');
+  const toggle = header.getByRole('button', { name: /^主题偏好：/ });
+  await toggle.click();
+  for (const theme of ['vallum', 'abyssus']) {
+    if (theme === 'abyssus') await toggle.click();
+    await expect(page.locator('.showcase')).toHaveAttribute('data-theme', theme);
+    const ratio = await selected.evaluate((button) => {
+      const text = button.querySelector('small');
+      if (!text) throw new Error('缺少次要文字');
+      const luminance = (color: string) => {
+        const channels = color.match(/\d+/g)?.slice(0, 3).map((value) => Number(value) / 255) ?? [];
+        const coefficients = [0.2126, 0.7152, 0.0722];
+        return channels.reduce((sum, channel, i) => (
+          sum + coefficients[i] * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+        ), 0);
+      };
+      const values = [getComputedStyle(text).color, getComputedStyle(button).backgroundColor].map(luminance);
+      return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+  }
 });

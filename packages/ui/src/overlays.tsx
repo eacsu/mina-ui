@@ -4,19 +4,25 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useRef } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { useMinaTheme } from './theme.js';
+import { useThemePortal } from './theme.js';
 import { IconButton } from './primitives.js';
 
 export type Surface = 'solid' | 'glass';
-export interface MenuAction {
+interface MenuItemOptions {
+  id: string;
   label: string;
-  onSelect?: () => void;
-  href?: string;
   current?: boolean;
-  disabled?: boolean;
   icon?: ReactNode;
   shortcut?: string;
 }
+
+type MenuSelect = (event: Event) => void;
+
+export type MenuAction = MenuItemOptions & (
+  | { href: string; onSelect?: MenuSelect; disabled?: boolean }
+  | { href?: string; onSelect: MenuSelect; disabled?: boolean }
+  | { href?: string; onSelect?: MenuSelect; disabled: true }
+);
 function MenuItems({ items, context = false }: { items: MenuAction[]; context?: boolean }) {
   const Item = context ? Context.Item : Drop.Item;
   return (
@@ -29,16 +35,17 @@ function MenuItems({ items, context = false }: { items: MenuAction[]; context?: 
             {item.shortcut && <kbd>{item.shortcut}</kbd>}
           </>
         );
+        const disabled = item.disabled || (!item.href && !item.onSelect);
         return (
           <Item
-            key={item.label}
+            key={item.id}
             className="mi-menu-item"
             asChild={!!item.href}
-            disabled={item.disabled}
-            onSelect={item.onSelect}
+            disabled={disabled}
+            onSelect={disabled ? undefined : item.onSelect}
           >
             {item.href ? (
-              <a href={item.href} aria-current={item.current ? 'page' : undefined}>
+              <a href={disabled ? undefined : item.href} aria-current={item.current ? 'page' : undefined}>
                 {content}
               </a>
             ) : (
@@ -57,7 +64,7 @@ export interface MenuProps {
   surface?: Surface;
 }
 export function Dropdown({ label, trigger, items, surface = 'solid' }: MenuProps) {
-  const { portal } = useMinaTheme();
+  const portal = useThemePortal();
   return (
     <Drop.Root modal={false}>
       <Drop.Trigger asChild>{trigger}</Drop.Trigger>
@@ -79,7 +86,7 @@ export function Dropdown({ label, trigger, items, surface = 'solid' }: MenuProps
   );
 }
 export function ContextMenu({ label, trigger, items, surface = 'solid' }: MenuProps) {
-  const { portal } = useMinaTheme();
+  const portal = useThemePortal();
   const origin = useRef<HTMLElement | null>(null);
   return (
     <Context.Root modal={false}>
@@ -118,6 +125,7 @@ export interface InspectorProps {
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
   surface?: Surface;
+  dismissible?: boolean;
   returnFocusTo?: HTMLElement | null;
 }
 export function Inspector({
@@ -126,12 +134,18 @@ export function Inspector({
   onOpenChange,
   children,
   surface = 'solid',
+  dismissible = true,
   returnFocusTo,
 }: InspectorProps) {
-  const { portal } = useMinaTheme();
+  const portal = useThemePortal();
   const origin = useRef<Element | null>(null);
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (next || dismissible) onOpenChange(next);
+      }}
+    >
       {portal && (
         <Dialog.Portal container={portal}>
           <Dialog.Overlay className="mi-scrim" />
@@ -139,6 +153,12 @@ export function Inspector({
             className="mi-inspector mi-overlay"
             data-surface={surface}
             aria-describedby={undefined}
+            onEscapeKeyDown={(event) => {
+              if (!dismissible) event.preventDefault();
+            }}
+            onInteractOutside={(event) => {
+              if (!dismissible) event.preventDefault();
+            }}
             onOpenAutoFocus={() => {
               origin.current = document.activeElement;
             }}
@@ -153,7 +173,7 @@ export function Inspector({
             <header>
               <Dialog.Title>{title}</Dialog.Title>
               <Dialog.Close asChild>
-                <IconButton label="关闭检查器">
+                <IconButton label="关闭检查器" disabled={!dismissible}>
                   <X />
                 </IconButton>
               </Dialog.Close>

@@ -1,100 +1,148 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
+import { IconButton } from './primitives.js';
 
 export type MinaTheme = 'vallum' | 'abyssus';
+export type ThemePreference = 'system' | MinaTheme;
+
 export interface ThemeProviderProps {
   children: ReactNode;
-  theme?: MinaTheme;
-  onThemeChange?: (value: MinaTheme) => void;
+  preference?: ThemePreference;
+  defaultPreference?: ThemePreference;
+  onPreferenceChange?: (preference: ThemePreference) => void;
   storageKey?: string;
   className?: string;
 }
+
 interface ThemeContextValue {
   theme: MinaTheme;
-  setTheme: (value: MinaTheme) => void;
-  portal: HTMLElement | null;
+  preference: ThemePreference;
+  setPreference: (value: ThemePreference) => void;
 }
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+const PortalContext = createContext<HTMLElement | null>(null);
 const query = '(prefers-color-scheme: dark)';
 
-function readChoice(key?: string): MinaTheme | undefined {
+function readPreference(key?: string): ThemePreference | undefined {
+  if (!key || typeof window === 'undefined') return;
   try {
-    const value = key && window.localStorage.getItem(key);
-    if (value === 'vallum' || value === 'abyssus') return value;
+    const value = window.localStorage.getItem(key);
+    if (value === 'system' || value === 'vallum' || value === 'abyssus') return value;
   } catch {
-    /* Storage can be unavailable in an embedded document. */
+    // Storage may be unavailable in an embedded document.
   }
+}
+
+function subscribeToSystem(update: () => void) {
+  const media = window.matchMedia(query);
+  media.addEventListener('change', update);
+  return () => media.removeEventListener('change', update);
+}
+
+function subscribeToFixedPreference() {
+  return () => {};
+}
+
+function getSystemTheme(): MinaTheme {
+  return window.matchMedia(query).matches ? 'abyssus' : 'vallum';
+}
+
+function getServerTheme(): MinaTheme {
+  return 'vallum';
 }
 
 export function ThemeProvider({
   children,
-  theme: controlled,
-  onThemeChange,
+  preference: controlled,
+  defaultPreference = 'system',
+  onPreferenceChange,
   storageKey,
   className = '',
 }: ThemeProviderProps) {
-  const [choice, setChoice] = useState<MinaTheme | undefined>(() => readChoice(storageKey));
-  const [systemDark, setSystemDark] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia(query).matches,
-  );
+  const [stored, setStored] = useState(() => ({
+    key: storageKey,
+    value: controlled === undefined ? readPreference(storageKey) : undefined,
+  }));
+  let choice = stored.value;
+  if (controlled === undefined && stored.key !== storageKey) {
+    choice = readPreference(storageKey);
+    setStored({ key: storageKey, value: choice });
+  }
+  const preference = controlled ?? choice ?? defaultPreference;
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);
+
   useEffect(() => {
-    const media = window.matchMedia(query);
-    const update = () => setSystemDark(media.matches);
-    const sync = (e: StorageEvent) => {
-      if (storageKey && (e.key === storageKey || e.key === null)) setChoice(readChoice(storageKey));
+    if (!storageKey || controlled !== undefined) return;
+    const sync = (event: StorageEvent) => {
+      if (event.key === storageKey || event.key === null) {
+        setStored({ key: storageKey, value: readPreference(storageKey) });
+      }
     };
-    update();
-    media.addEventListener('change', update);
     window.addEventListener('storage', sync);
-    return () => {
-      media.removeEventListener('change', update);
-      window.removeEventListener('storage', sync);
-    };
-  }, [storageKey]);
-  const theme = controlled ?? choice ?? (systemDark ? 'abyssus' : 'vallum');
-  const setTheme = useCallback(
-    (value: MinaTheme) => {
+    return () => window.removeEventListener('storage', sync);
+  }, [controlled, storageKey]);
+
+  const followingSystem = preference === 'system';
+  const systemTheme = useSyncExternalStore(
+    followingSystem ? subscribeToSystem : subscribeToFixedPreference,
+    followingSystem ? getSystemTheme : getServerTheme,
+    getServerTheme,
+  );
+  const theme = preference === 'system' ? systemTheme : preference;
+  const setPreference = useCallback(
+    (value: ThemePreference) => {
       if (controlled === undefined) {
-        setChoice(value);
+        setStored({ key: storageKey, value });
         try {
           if (storageKey) window.localStorage.setItem(storageKey, value);
         } catch {
-          /* Keep the in-memory selection. */
+          // Preserve the in-memory preference.
         }
       }
-      onThemeChange?.(value);
+      onPreferenceChange?.(value);
     },
-    [controlled, onThemeChange, storageKey],
+    [controlled, onPreferenceChange, storageKey],
   );
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, portal }}>
-      <div className={'mina-ui ' + className} data-theme={theme}>
-        {children}
-        <div className="mi-portals" ref={setPortal} />
-      </div>
+    <ThemeContext.Provider value={{ theme, preference, setPreference }}>
+      <PortalContext.Provider value={portal}>
+        <div className={'mina-ui ' + className} data-theme={theme}>
+          {children}
+          <div className="mi-portals" ref={setPortal} />
+        </div>
+      </PortalContext.Provider>
     </ThemeContext.Provider>
   );
 }
+
 export function useMinaTheme(): ThemeContextValue {
   const context = useContext(ThemeContext);
   if (!context) throw new Error('Mina UI 主题组件需要放在 ThemeProvider 内');
   return context;
 }
+
+export function useThemePortal() {
+  return useContext(PortalContext);
+}
+
+const preferenceControls = {
+  system: { label: '跟随系统', next: 'vallum', icon: Monitor },
+  vallum: { label: '浅色', next: 'abyssus', icon: Sun },
+  abyssus: { label: '深色', next: 'system', icon: Moon },
+} as const;
+
 export function ThemeToggle() {
-  const { theme, setTheme } = useMinaTheme();
-  const dark = theme === 'abyssus';
-  const label = dark ? '切换到浅色' : '切换到深色';
+  const { preference, setPreference } = useMinaTheme();
+  const { label, next, icon: Icon } = preferenceControls[preference];
+
   return (
-    <button
-      type="button"
-      className="mi-button mi-ghost mi-icon"
-      aria-label={label}
-      title={label}
-      onClick={() => setTheme(dark ? 'vallum' : 'abyssus')}
+    <IconButton
+      label={`主题偏好：${label}，切换到${preferenceControls[next].label}`}
+      onClick={() => setPreference(next)}
     >
-      {dark ? <Sun /> : <Moon />}
-    </button>
+      <Icon aria-hidden="true" />
+    </IconButton>
   );
 }

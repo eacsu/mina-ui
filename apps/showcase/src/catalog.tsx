@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import {
   AlignHorizontalJustifyStart,
   BookOpen,
@@ -18,20 +18,27 @@ import {
 import {
   Button,
   Card,
+  CardAction,
+  CardActions,
   ContextMenu,
   Dropdown,
   Field,
   Group,
   IconButton,
   Inspector,
+  Input,
   ListRow,
   ObjectTitle,
   ScrollArea,
   SearchInput,
   Tabs,
+  TextField,
   Toolbar,
   TopBar,
+  ThemeProvider,
+  ThemeToggle,
   useMinaTheme,
+  type MenuAction,
   type Surface,
 } from '@eacsu/mina-ui';
 import { Mark, ThemeSample } from './identity';
@@ -105,15 +112,16 @@ const snippets: Record<string, string> = {
   inspector:
     '<Inspector title="样本属性" open={open} onOpenChange={setOpen} surface="glass">\n  <ObjectTitle title="采样率" meta="48 kHz" />\n</Inspector>',
   cards:
-    '<Card outlined onActivate={openDetails} label="打开样本">\n  <ObjectTitle title="样本记录" meta="field-recording" />\n</Card>',
+    '<Card outlined>\n  <CardAction onClick={openDetails}>打开样本</CardAction>\n  <CardActions>{moreMenu}</CardActions>\n</Card>',
   controls:
-    '<Group title="采样设置">\n  <Field label="记录名称" value={name} onChange={e => setName(e.target.value)} />\n  <Toolbar label="记录操作"><Button onClick={save}>保存</Button></Toolbar>\n</Group>',
+    '<Group title="采样设置">\n  <TextField label="记录名称" value={name} onChange={e => setName(e.target.value)} />\n  <Toolbar label="记录操作"><Button onClick={save}>保存</Button></Toolbar>\n</Group>',
   scroll:
     '<ScrollArea label="样本记录" style={{ maxHeight: 240 }}>\n  {records.map(record => <ListRow key={record.id}>{record.name}</ListRow>)}\n</ScrollArea>',
 };
 
 function ThemeDemo() {
   const { theme } = useMinaTheme();
+  const [workspace, setWorkspace] = useState('archive');
   const roles =
     theme === 'vallum'
       ? [
@@ -135,6 +143,17 @@ function ThemeDemo() {
         <ThemeSample value="vallum" />
         <ThemeSample value="abyssus" />
       </div>
+      <h2>工作区主题</h2>
+      <Toolbar label="工作区选择">
+        <Button onClick={() => setWorkspace('archive')}>档案工作区</Button>
+        <Button onClick={() => setWorkspace('lab')}>实验工作区</Button>
+      </Toolbar>
+      <ThemeProvider storageKey={`mina-ui:workspace:${workspace}`} className="workspace-theme-preview">
+        <Toolbar label="工作区主题预览">
+          <ThemeToggle />
+          <input className="mi-input" aria-label="工作区备注" placeholder="工作区备注" />
+        </Toolbar>
+      </ThemeProvider>
       <h2>当前配色</h2>
       <div className="role-list">
         {roles.map(([role, color, name, hex]) => (
@@ -153,29 +172,44 @@ function ThemeDemo() {
 }
 function HeaderDemo() {
   const [page, setPage] = useState('归档');
+  const [showNavigation, setShowNavigation] = useState(true);
+  const pages = ['归档', '设置'];
   return (
-    <div
-      className="embedded-header"
-      onClick={(event) => {
-        const a = (event.target as Element).closest('a');
-        if (a) {
-          event.preventDefault();
-          setPage(a.textContent ?? '归档');
-        }
-      }}
-    >
+    <div className="embedded-header">
+      <label className="choice-label">
+        <input
+          type="checkbox"
+          checked={showNavigation}
+          onChange={(event) => setShowNavigation(event.target.checked)}
+        />
+        显示档案导航
+      </label>
       <TopBar
-        brand={
-          <>
-            <Mark />
-            档案室
-          </>
-        }
-        links={['归档', '设置'].map((label) => ({
-          label,
-          href: '#' + encodeURIComponent(label),
-          current: label === page,
-        }))}
+        brand={<><Mark />档案室</>}
+        navigation={showNavigation ? (
+          <nav aria-label="档案导航">
+            <Toolbar label="档案页面">
+              {pages.map((label) => (
+                <Button
+                  key={label}
+                  variant="ghost"
+                  aria-current={label === page ? 'page' : undefined}
+                  onClick={() => setPage(label)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </Toolbar>
+          </nav>
+        ) : undefined}
+        mobileNavigation={showNavigation ? (
+          <Dropdown
+            label="档案导航"
+            trigger={<Button>切换档案页面</Button>}
+            items={pages.map((label) => ({ id: label, label, onSelect: () => setPage(label) }))}
+          />
+        ) : undefined}
+        themeControl={null}
       />
       <div className="mini-page">
         <ObjectTitle title={page} meta={page === '归档' ? '样本记录与版本' : '工作区偏好'} />
@@ -209,7 +243,19 @@ function TabDemo() {
 }
 function MenuDemo() {
   const [saved, setSaved] = useState(false);
-  const items = [{ label: saved ? '取消收藏' : '收藏', onSelect: () => setSaved(!saved) }];
+  const [copied, setCopied] = useState('');
+  const items: MenuAction[] = [
+    { id: 'favorite', label: saved ? '取消收藏' : '收藏', onSelect: () => setSaved(!saved) },
+    { id: 'copy-name', label: '预览复制内容', shortcut: '名称', onSelect: (event) => {
+      event.preventDefault();
+      setCopied('样本记录');
+    } },
+    { id: 'copy-id', label: '预览复制内容', shortcut: '标识', onSelect: (event) => {
+      event.preventDefault();
+      setCopied('field-recording');
+    } },
+    { id: 'archive', label: '归档', disabled: true, href: '#archive' },
+  ];
   return (
     <div className="demo-menu">
       <ContextMenu
@@ -236,12 +282,14 @@ function MenuDemo() {
           </IconButton>
         }
       />
+      <span role="status">{copied && `复制内容 · ${copied}`}</span>
     </div>
   );
 }
 function InspectDemo() {
   const [surface, setSurface] = useState<Surface>('glass');
   const [open, setOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
   return (
     <>
       <Toolbar label="浮层示例">
@@ -257,9 +305,18 @@ function InspectDemo() {
           查看样本属性
         </Button>
       </Toolbar>
-      <Inspector title="样本属性" open={open} onOpenChange={setOpen} surface={surface}>
+      <Inspector
+        title="样本属性"
+        open={open}
+        onOpenChange={setOpen}
+        surface={surface}
+        dismissible={!importing}
+      >
         <Group title="音频">
           <ObjectTitle title="field-recording.wav" meta="48 kHz · 单声道 · 18 秒" />
+          <Button onClick={() => setImporting(!importing)}>
+            {importing ? '完成导入' : '模拟导入'}
+          </Button>
         </Group>
       </Inspector>
     </>
@@ -267,6 +324,8 @@ function InspectDemo() {
 }
 function CardDemo() {
   const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [matrix, setMatrix] = useState('arbi');
   return (
     <div className="card-demo">
       <Group title="普通分组">
@@ -277,9 +336,38 @@ function CardDemo() {
       <Card outlined>
         <ObjectTitle title="基线样本" meta="只读记录" />
       </Card>
-      <Card outlined label="打开样本记录" onActivate={() => setOpen(true)}>
-        <ObjectTitle title="现场样本" meta="查看详情 →" />
+      <Card outlined>
+        <Toolbar label="现场样本操作">
+          <CardAction aria-label="打开样本记录" onClick={() => setOpen(true)}>
+            <ObjectTitle title="现场样本" meta="查看详情 →" />
+          </CardAction>
+          <CardActions>
+            <Dropdown
+              label="样本操作"
+              trigger={<IconButton label="现场样本的更多操作"><Ellipsis /></IconButton>}
+              items={[{
+                id: 'favorite',
+                label: saved ? '取消收藏' : '收藏',
+                onSelect: () => setSaved(!saved),
+              }]}
+            />
+          </CardActions>
+        </Toolbar>
+        {saved && <small role="status">已收藏现场样本</small>}
       </Card>
+      <Toolbar label="矩阵选择">
+        {['arbi', 'arbi-agc'].map((name) => (
+          <Button
+            key={name}
+            variant="ghost"
+            selected={matrix === name}
+            aria-current={matrix === name ? 'true' : undefined}
+            onClick={() => setMatrix(name)}
+          >
+            <ObjectTitle title={name} meta={name === 'arbi' ? '声学矩阵' : '自适应增益'} />
+          </Button>
+        ))}
+      </Toolbar>
       <Inspector open={open} onOpenChange={setOpen} title="现场样本">
         <ObjectTitle title="时长" meta="18 秒" />
       </Inspector>
@@ -288,17 +376,25 @@ function CardDemo() {
 }
 function ControlsDemo() {
   const [name, setName] = useState('现场录音');
+  const [interval, setIntervalValue] = useState('40');
+  const [compact, setCompact] = useState(false);
+  const validInterval = interval.trim() !== '' && Number(interval) >= 10 && Number(interval) <= 100;
   const [saved, setSaved] = useState('');
   return (
     <form
       className="form-demo"
+      style={compact ? { ['--mi-av-control-h']: '32px' } as CSSProperties : undefined}
       onSubmit={(e) => {
         e.preventDefault();
         setSaved(name.trim());
       }}
     >
       <Group title="采样设置">
-        <Field
+        <label className="choice-label">
+          <input type="checkbox" checked={compact} onChange={(event) => setCompact(event.target.checked)} />
+          紧凑控件
+        </label>
+        <TextField
           label="记录名称"
           required
           value={name}
@@ -307,13 +403,23 @@ function ControlsDemo() {
             setSaved('');
           }}
         />
+        <Field
+          label={<>采样窗口 <small>（ms）</small></>}
+          description="允许范围为 10 到 100 毫秒。"
+          error={validInterval ? undefined : '采样窗口须在 10 到 100 毫秒之间。'}
+          renderControl={(props) => (
+            <Input {...props} type="number" min={10} max={100} required value={interval}
+              onChange={(event) => setIntervalValue(event.target.value)} />
+          )}
+        />
         <Toolbar label="记录操作">
-          <Button type="submit" variant="primary" disabled={!name.trim()}>
+          <Button type="submit" variant="primary" disabled={!name.trim() || !validInterval}>
             保存
           </Button>
           <Button
             onClick={() => {
               setName('现场录音');
+              setIntervalValue('40');
               setSaved('');
             }}
           >
@@ -445,7 +551,7 @@ export function Catalog({ slug }: { slug: string }) {
                 <ChevronDown />
               </Button>
             }
-            items={entries.map((e) => ({ label: e.title, href: '#components/' + e.slug }))}
+            items={entries.map((e) => ({ id: e.slug, label: e.title, href: '#components/' + e.slug }))}
           />
         </div>
         <article key={entry.slug}>

@@ -13,6 +13,8 @@ import {
 import {
   Button,
   Card,
+  CardAction,
+  CardActions,
   ContextMenu,
   Dropdown,
   IconButton,
@@ -105,8 +107,9 @@ export function Workbench() {
   }
   function actions(item: Resource): MenuAction[] {
     return [
-      { label: '查看详情', icon: <PanelRight />, onSelect: () => inspect(item) },
+      { id: 'details', label: '查看详情', icon: <PanelRight />, onSelect: () => inspect(item) },
       {
+        id: 'favorite',
         label: favorites.has(item.id) ? '取消收藏' : '收藏',
         icon: <Star />,
         onSelect: () => toggle(item.id),
@@ -127,6 +130,7 @@ export function Workbench() {
           label="筛选类型"
           trigger={<Button>类型 · {type}</Button>}
           items={['全部', '数据集', '模型', '文档'].map((label) => ({
+            id: label,
             label,
             onSelect: () => setType(label),
           }))}
@@ -152,29 +156,33 @@ export function Workbench() {
                   <ObjectTitle title={item.name} meta={item.id} />
                 </>
               );
+              const OpenButton = cards ? CardAction : 'button';
               const opener = (
-                <button
+                <OpenButton
                   id={'resource-' + item.id}
                   className="resource-open"
                   onClick={() => inspect(item)}
                 >
                   {main}
-                </button>
+                </OpenButton>
+              );
+              const more = (
+                <Dropdown
+                  label="资源操作"
+                  items={actions(item)}
+                  trigger={
+                    <IconButton label={item.name + '的更多操作'}>
+                      <MoreHorizontal />
+                    </IconButton>
+                  }
+                />
               );
               const row = (
                 <ListRow>
                   <ContextMenu label="资源操作" items={actions(item)} trigger={opener} />
                   {favorites.has(item.id) && <Star aria-label="已收藏" className="favorited" />}
                   <span className="resource-type">{item.type}</span>
-                  <Dropdown
-                    label="资源操作"
-                    items={actions(item)}
-                    trigger={
-                      <IconButton label={item.name + '的更多操作'}>
-                        <MoreHorizontal />
-                      </IconButton>
-                    }
-                  />
+                  {cards ? <CardActions>{more}</CardActions> : more}
                 </ListRow>
               );
               return cards ? (

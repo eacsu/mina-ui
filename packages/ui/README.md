@@ -16,3 +16,13 @@ export function App() {
 ```
 
 提供全局顶栏、主题切换、横向标签、菜单与右键菜单、实底与虚化检查器、卡片、列表、表单、工具栏和滚动区域。仓库根目录运行 `pnpm dev` 可查看中文交互展厅。
+
+主题按钮按跟随系统、浅色、深色的顺序循环。显示器、太阳、月亮图标分别表示当前偏好。传入 `storageKey` 可保存偏好，受控应用使用 `preference` 和 `onPreferenceChange`。
+
+菜单项需要稳定的 `id` 和动作。可使用 `onSelect(event)` 中的 `event.preventDefault()` 保持菜单打开。检查器使用 `dismissible={false}` 暂停用户关闭。
+
+顶栏可传 `links` 快速生成导航，或者通过 `navigation`、`mobileNavigation`、`themeControl` 替换各区域。
+
+`Field` 通过 `renderControl` 传递标签、说明和错误的关联属性；原生输入快捷用法使用 `TextField`。可在主题容器或局部分组覆盖 `--mi-av-control-h`，默认高度为 40px。
+
+可操作卡片使用 `CardAction` 和并列的 `CardActions`。按钮用 `selected` 显示选中配色，按用途传入 `aria-current` 或 `aria-pressed`。
