@@ -4,14 +4,23 @@ import { Search } from 'lucide-react';
 
 export interface ButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: 'primary' | 'secondary' | 'ghost';
+  selected?: boolean;
 }
 export function Button({
   variant = 'secondary',
+  selected = false,
   type = 'button',
   className = '',
   ...props
 }: ButtonProps) {
-  return <button type={type} className={`mi-button mi-${variant} ${className}`} {...props} />;
+  return (
+    <button
+      type={type}
+      className={`mi-button mi-${variant} ${className}`}
+      data-selected={selected ? '' : undefined}
+      {...props}
+    />
+  );
 }
 export function IconButton({
   label,
@@ -42,14 +51,71 @@ export function SearchInput({ className = '', ...props }: InputProps) {
     </span>
   );
 }
-export function Field({ label, ...props }: InputProps & { label: string }) {
+export interface FieldControlProps {
+  id: string;
+  'aria-labelledby': string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: true;
+}
+
+export interface FieldProps {
+  id?: string;
+  label: ReactNode;
+  description?: ReactNode;
+  error?: ReactNode;
+  describedBy?: string;
+  renderControl: (props: FieldControlProps) => ReactNode;
+}
+
+export function Field({ id, label, description, error, describedBy, renderControl }: FieldProps) {
   const fallback = useId();
-  const id = props.id ?? fallback;
+  const controlId = id ?? fallback;
+  const labelId = `${controlId}-label`;
+  const descriptionId = description ? `${controlId}-description` : undefined;
+  const errorId = error ? `${controlId}-error` : undefined;
+  const references = new Set(describedBy?.trim().split(/\s+/).filter(Boolean));
+  if (descriptionId) references.add(descriptionId);
+  if (errorId) references.add(errorId);
+
   return (
     <div className="mi-field">
-      <label htmlFor={id}>{label}</label>
-      <Input {...props} id={id} />
+      <label id={labelId} htmlFor={controlId}>{label}</label>
+      {renderControl({
+        id: controlId,
+        'aria-labelledby': labelId,
+        'aria-describedby': references.size ? [...references].join(' ') : undefined,
+        'aria-invalid': errorId ? true : undefined,
+      })}
+      {descriptionId && <div id={descriptionId} className="mi-field-description">{description}</div>}
+      {errorId && <div id={errorId} className="mi-field-error" role="alert">{error}</div>}
     </div>
+  );
+}
+
+export type TextFieldProps = InputProps & Pick<FieldProps, 'label' | 'description' | 'error'>;
+
+export function TextField({
+  id,
+  label,
+  description,
+  error,
+  'aria-describedby': describedBy,
+  ...input
+}: TextFieldProps) {
+  return (
+    <Field
+      id={id}
+      label={label}
+      description={description}
+      error={error}
+      describedBy={describedBy}
+      renderControl={(control) => (
+        <Input {...input} {...control}
+          aria-labelledby={input['aria-labelledby'] ?? control['aria-labelledby']}
+          aria-invalid={control['aria-invalid'] ?? input['aria-invalid']}
+        />
+      )}
+    />
   );
 }
 export function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -78,22 +144,24 @@ export function Toolbar({ label, children }: { label: string; children: ReactNod
 export function ListRow({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={'mi-row ' + className} {...props} />;
 }
-export interface CardProps {
-  children: ReactNode;
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   outlined?: boolean;
-  onActivate?: () => void;
-  label?: string;
-  className?: string;
 }
-export function Card({ children, outlined = false, onActivate, label, className = '' }: CardProps) {
-  const classes = `mi-card ${outlined ? 'mi-outlined' : ''} ${className}`;
-  return onActivate ? (
-    <button type="button" className={classes} aria-label={label} onClick={onActivate}>
-      {children}
-    </button>
-  ) : (
-    <div className={classes}>{children}</div>
-  );
+
+export function Card({ outlined = false, className = '', ...props }: CardProps) {
+  return <div className={`mi-card ${outlined ? 'mi-outlined' : ''} ${className}`} {...props} />;
+}
+
+export function CardAction({
+  className = '',
+  type = 'button',
+  ...props
+}: ComponentPropsWithRef<'button'>) {
+  return <button type={type} className={`mi-card-action ${className}`} {...props} />;
+}
+
+export function CardActions({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={`mi-card-actions ${className}`} {...props} />;
 }
 export function ScrollArea({
   label,

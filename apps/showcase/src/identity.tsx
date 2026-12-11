@@ -35,14 +35,14 @@ function Wave({ dark }: { dark: boolean }) {
   );
 }
 export function ThemeSample({ value }: { value: MinaTheme }) {
-  const { theme, setTheme } = useMinaTheme();
+  const { theme, setPreference } = useMinaTheme();
   const dark = value === 'abyssus';
   const name = dark ? '苍渊' : '白垣';
   return (
-    <ThemeProvider theme={value} className="theme-sample">
+    <ThemeProvider preference={value} className="theme-sample">
       <button
         className="theme-choice"
-        onClick={() => setTheme(value)}
+        onClick={() => setPreference(value)}
         aria-label={'使用' + name + '主题'}
         aria-pressed={theme === value}
       >
