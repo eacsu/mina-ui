@@ -103,13 +103,17 @@ test('标签可用键盘切换，滚动区域保留两个轴', async ({ page }) 
 test('实底、虚化与降级样式', async ({ page }) => {
   await page.goto('/#components/inspector');
   const trigger = page.getByRole('button', { name: '查看样本属性' });
-  await page.getByRole('combobox', { name: '表面' }).selectOption('solid');
+  await page.getByRole('button', { name: '表面：半透明虚化' }).press('Enter');
+  const surfaceMenu = page.getByRole('menu', { name: '表面' });
+  await expect(surfaceMenu).toHaveCSS('border-radius', '8px');
+  await surfaceMenu.getByRole('menuitem', { name: '实底' }).press('Enter');
   await trigger.click();
   const panel = page.getByRole('dialog');
   await expect(panel).toHaveCSS('backdrop-filter', 'none');
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
-  await page.getByRole('combobox', { name: '表面' }).selectOption('glass');
+  await page.getByRole('button', { name: '表面：实底' }).click();
+  await surfaceMenu.getByRole('menuitem', { name: '半透明虚化' }).click();
   await trigger.click();
   await expect(panel).toHaveCSS('backdrop-filter', 'blur(14px)');
   await panel.evaluate(() => {
@@ -154,6 +158,7 @@ test('目录滚动时完整显示搜索框的焦点环', async ({ page }, info) 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   const input = page.getByRole('searchbox', { name: '查找组件' });
+  await expect(input).toHaveCSS('border-width', '1px');
   await input.click();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Shift+Tab');
@@ -274,11 +279,66 @@ test('字段关联标签、单位、说明和错误，并响应控件高度', as
   await input.fill('5');
   await expect(row.locator('.sampling-window-error')).toHaveText('采样窗口须在 10 到 100 毫秒之间。');
   await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await input.blur();
+  await expect(input).toHaveCSS('border-bottom-color', 'rgb(169, 111, 116)');
   await expect(input).toHaveAccessibleDescription(/采样窗口须在 10 到 100 毫秒之间/);
   await expect(page.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
   await input.fill('40');
   await expect(input).not.toHaveAttribute('aria-invalid');
   await expect(page.getByRole('button', { name: '保存', exact: true })).toBeEnabled();
+});
+
+test('文本保留下划线，四边框数字输入居中并支持键盘操作', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/#components/controls');
+  const name = page.getByRole('textbox', { name: '记录名称' });
+  const samplingWindow = page.getByRole('spinbutton', { name: /采样窗口/ });
+  const gain = page.getByRole('spinbutton', { name: '模拟增益' });
+  await expect(name).toHaveCSS('padding-inline-start', '14px');
+  await expect(name).toHaveCSS('border-width', '0px 0px 1px');
+  for (const input of [samplingWindow, gain]) {
+    await expect(input).toHaveCSS('border-width', '1px');
+    await expect(input).toHaveCSS('text-align', 'center');
+    await expect(input).toHaveCSS('padding-block-start', '7px');
+    await expect(input).toHaveCSS('padding-block-end', '7px');
+    await expect(input).not.toHaveAttribute('numberstyle', 'plain');
+  }
+  for (const input of [name, samplingWindow, gain]) {
+    await expect(input).toHaveCSS('border-bottom-color', 'rgb(175, 194, 188)');
+    await input.focus();
+    await expect(input).toHaveCSS('border-bottom-color', 'rgb(99, 119, 116)');
+    await input.blur();
+  }
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const input of [name, samplingWindow, gain]) {
+    await expect(input).toHaveCSS('border-bottom-color', 'rgb(39, 55, 70)');
+  }
+  await page.getByRole('checkbox', { name: '紧凑控件' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveCSS('outline-style', 'none');
+  await expect(name).toHaveCSS('border-width', '0px 0px 1px');
+  await expect(name).toHaveCSS('border-bottom-color', 'rgb(96, 125, 153)');
+  await expect(name).toHaveCSS('padding-bottom', '1px');
+  await page.keyboard.press('Tab');
+  await expect(samplingWindow).toBeFocused();
+  await expect(samplingWindow).toHaveCSS('appearance', 'textfield');
+  await expect(samplingWindow).toHaveCSS('outline-style', 'none');
+  await expect(samplingWindow).toHaveCSS('border-width', '1px');
+  await expect(samplingWindow).toHaveCSS('border-color', 'rgb(96, 125, 153)');
+  await samplingWindow.press('ArrowUp');
+  await expect(samplingWindow).toHaveValue('41');
+
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(samplingWindow).toHaveCSS('outline-style', 'solid');
+  await name.focus();
+  await expect(name).toHaveCSS('outline-style', 'solid');
+  await expect(name).toHaveCSS('outline-width', '2px');
+
+  await page.emulateMedia({ forcedColors: 'none' });
+  await page.goto('/#components/themes');
+  await expect(page.getByRole('textbox', { name: '工作区备注' })).toHaveCSS('border-width', '1px');
 });
 
 test('卡片主操作和更多菜单独立，并可点击卡片展示区域打开详情', async ({ page }) => {
@@ -330,14 +390,20 @@ test('两套主题的选中项次要文字对比度达到 4.5', async ({ page })
 });
 
 test('滑块和复选框支持原生键盘操作', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/#components/controls');
   const slider = page.getByRole('slider', { name: '模拟增益' });
+  const gain = page.getByRole('spinbutton', { name: '模拟增益' });
+  await expect(slider).toHaveCSS('--mi-slider-track-color', '#afc2bc');
+  await expect(slider).toHaveCSS('--mi-slider-fill', '#637774');
   await expect(slider).toHaveValue('0');
+  await expect(gain).toHaveValue('0');
+  await expect(gain).toHaveAccessibleDescription(/dB/);
   await slider.focus();
   await slider.press('ArrowRight');
   await expect(slider).toHaveValue('1');
   await expect(slider).toHaveAttribute('aria-valuetext', '1 dB');
-  await expect(page.getByText('1 dB', { exact: true })).toBeVisible();
+  await expect(gain).toHaveValue('1');
   await expect.poll(() => slider.evaluate((node) => (
     Number.parseFloat(node.style.getPropertyValue('--mi-slider-progress'))
   ))).toBeCloseTo(54.17, 2);
@@ -346,8 +412,71 @@ test('滑块和复选框支持原生键盘操作', async ({ page }) => {
   await compact.focus();
   await compact.press('Space');
   await expect(compact).toBeChecked();
+  await expect(compact).toHaveCSS('background-color', 'rgb(99, 119, 116)');
+  expect(await compact.evaluate((node) => getComputedStyle(node, '::before').borderLeftColor))
+    .toBe('rgb(248, 247, 242)');
   await expect(slider).toHaveCSS('height', '32px');
+  await expect(gain).toHaveCSS('height', '32px');
   await page.getByRole('button', { name: '重置', exact: true }).click();
   await expect(slider).toHaveValue('0');
+  await expect(gain).toHaveValue('0');
   await expect(slider).toHaveCSS('--mi-slider-progress', '50%');
+});
+
+test('精确增益输入与滑块同步，并可从无效值恢复', async ({ page }) => {
+  await page.goto('/#components/controls');
+  const slider = page.getByRole('slider', { name: '模拟增益' });
+  const gain = page.getByRole('spinbutton', { name: '模拟增益' });
+  const save = page.getByRole('button', { name: '保存', exact: true });
+  await gain.fill('-12');
+  await expect(slider).toHaveValue('-12');
+  await expect(slider).toHaveCSS('--mi-slider-progress', '0%');
+  for (const invalid of ['', '13', '1.5']) {
+    await gain.fill(invalid);
+    await expect(gain).toHaveAttribute('aria-invalid', 'true');
+    await expect(gain).toHaveAccessibleDescription(/增益须为 -12 到 12 之间的整数/);
+    await expect(slider).toHaveValue('-12');
+    await expect(save).toBeDisabled();
+  }
+
+  await slider.press('ArrowRight');
+  await expect(gain).toHaveValue('-11');
+  await expect(gain).not.toHaveAttribute('aria-invalid');
+  await expect(save).toBeEnabled();
+
+  await gain.fill('13');
+  await page.getByRole('button', { name: '重置', exact: true }).click();
+  await expect(gain).toHaveValue('0');
+  await expect(gain).not.toHaveAttribute('aria-invalid');
+  await expect(slider).toHaveValue('0');
+  await expect(save).toBeEnabled();
+});
+
+test('聚焦的数字输入接管滚轮，失焦后恢复页面滚动', async ({ page }) => {
+  await page.setViewportSize({ ...page.viewportSize()!, height: 600 });
+  await page.goto('/#components/controls');
+  const showcase = page.locator('.showcase');
+  const getScrollTop = () => showcase.evaluate((element) => element.scrollTop);
+  const gain = page.getByRole('spinbutton', { name: '模拟增益' });
+  const slider = page.getByRole('slider', { name: '模拟增益' });
+  await gain.click();
+  const originalScrollTop = await getScrollTop();
+
+  await page.mouse.wheel(0, 100);
+  await expect(gain).toHaveValue('-1');
+  await expect(slider).toHaveValue('-1');
+  expect(await getScrollTop()).toBe(originalScrollTop);
+  await page.mouse.wheel(0, -100);
+  await expect(gain).toHaveValue('0');
+  expect(await getScrollTop()).toBe(originalScrollTop);
+
+  await gain.fill('-12');
+  await page.mouse.wheel(0, 100);
+  await expect(gain).toHaveValue('-12');
+  expect(await getScrollTop()).toBe(originalScrollTop);
+
+  await gain.blur();
+  await page.mouse.wheel(0, 100);
+  await expect.poll(getScrollTop).toBeGreaterThan(originalScrollTop);
+  await expect(gain).toHaveValue('-12');
 });

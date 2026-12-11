@@ -285,13 +285,6 @@ body,
   align-items: center;
   gap: 8px;
 }
-.choice-label select {
-  background: var(--mi-bg-primary);
-  border: 1px solid var(--mi-border);
-  border-radius: 6px;
-  padding: 6px 10px;
-  min-height: 40px;
-}
 .card-demo {
   display: flex;
   flex-wrap: wrap;
@@ -300,12 +293,17 @@ body,
 }
 .gain-control {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 52px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
 }
-.gain-control output {
-  text-align: end;
+.gain-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gain-value input {
+  width: 64px;
   font-variant-numeric: tabular-nums;
 }
 .form-demo {

@@ -1,13 +1,13 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
-import type { InputProps } from './primitives.js';
+import type { ComponentPropsWithRef } from 'react';
 
-export type CheckboxProps = Omit<InputProps, 'type'>;
+export type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type'>;
 
 export function Checkbox({ className = '', ...props }: CheckboxProps) {
   return <input {...props} type="checkbox" className={`mi-checkbox ${className}`} />;
 }
 
-export interface SliderProps extends Omit<InputProps, 'type' | 'min' | 'max' | 'step' | 'value' | 'defaultValue'> {
+export interface SliderProps extends Omit<ComponentPropsWithRef<'input'>, 'type' | 'min' | 'max' | 'step' | 'value' | 'defaultValue'> {
   min?: number;
   max?: number;
   step?: number | 'any';

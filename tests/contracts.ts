@@ -12,11 +12,12 @@ const inert: MenuAction = { id: 'inert', label: '空动作' };
 const anonymous: MenuAction = { label: '导航', href: '/' };
 void [actions, inert, anonymous];
 
-import type { FieldControlProps, FieldProps, TextFieldProps } from '../packages/ui/dist/index.js';
+import type { FieldControlProps, FieldProps, InputProps, TextFieldProps } from '../packages/ui/dist/index.js';
 
 const field: FieldProps = {
   label: '采样窗口',
   renderControl: (control: FieldControlProps) => control['aria-labelledby'],
 };
-const textField: TextFieldProps = { label: '名称', value: '档案', onChange: () => {} };
-void [field, textField];
+const textField: TextFieldProps = { label: '名称', variant: 'underline', value: '档案', onChange: () => {} };
+const input: InputProps = { type: 'number', numberStyle: 'plain', min: 0, ref: () => {} };
+void [field, textField, input];
