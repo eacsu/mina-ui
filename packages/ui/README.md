@@ -1,10 +1,10 @@
 # Mina UI
 
-面向 React 19 的内部工作台组件库。引入 `mina-ui/styles.css`，将组件置于 `ThemeProvider` 中即可使用。
+面向 React 19 的工作台组件库。引入 `@eacsu/mina-ui/styles.css`，将组件置于 `ThemeProvider` 中即可使用。
 
 ```tsx
-import { ThemeProvider, TopBar } from 'mina-ui'
-import 'mina-ui/styles.css'
+import { ThemeProvider, TopBar } from '@eacsu/mina-ui'
+import '@eacsu/mina-ui/styles.css'
 
 export function App() {
   return (
