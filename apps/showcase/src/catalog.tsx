@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
+import { useId, useRef, useState, useSyncExternalStore, type ChangeEvent, type CSSProperties } from 'react';
 import {
   AlignHorizontalJustifyStart,
   BookOpen,
@@ -57,6 +57,8 @@ import {
   SearchInput,
   Slider,
   Tabs,
+  TabNav,
+  ViewSwitcher,
   TextField,
   Toolbar,
   TopBar,
@@ -89,6 +91,7 @@ const entries = [
     slug: 'tabs',
     group: '导航',
     title: '横向标签',
+    keywords: 'Tabs TabNav ViewSwitcher 视图切换 路由导航',
     icon: AlignHorizontalJustifyStart,
     desc: '短下划线标记当前视图。聚焦标签后，可以用左右方向键切换。',
   },
@@ -176,7 +179,7 @@ const snippets: Record<string, string> = {
   themes: '<ThemeProvider storageKey="mina-ui:theme">\n  <App />\n</ThemeProvider>',
   topbar:
     '<TopBar sticky brand="Mina UI"\n  links={[{ label: "组件", href: "#components", current: true }]} />',
-  tabs: '<Tabs label="对象视图" items={[\n  { value: "overview", label: "概览", content: <Overview /> },\n  { value: "files", label: "文件", content: <Files /> }\n]} />',
+  tabs: '<Tabs label="对象视图" items={[\n  { value: "overview", label: "概览", content: <Overview /> },\n  { value: "files", label: "文件", content: <Files /> }\n]} />\n\n<TabNav label="档案页面" value={route} items={[\n  { value: "files", label: "文件", href: "/files", badge: <small>12</small> }\n]} />\n\n<ViewSwitcher label="录音范围" items={scopes} value={scope} onValueChange={setScope} />',
   menus:
     '<ContextMenu label="对象操作" trigger={<button>样本记录</button>} items={actions} />\n<Dropdown label="对象操作" trigger={<Button>更多</Button>} items={actions} />',
   popover: '<Popover label="显示选项" trigger={<Button>显示选项</Button>}>\n  <label><Checkbox checked={showId} onChange={e => setShowId(e.target.checked)} />显示标识</label>\n</Popover>',
@@ -318,28 +321,52 @@ function HeaderDemo() {
     </div>
   );
 }
+function watchTabLink(sync: () => void) {
+  window.addEventListener('hashchange', sync);
+  return () => window.removeEventListener('hashchange', sync);
+}
 function TabDemo() {
+  const route = useSyncExternalStore(watchTabLink, () => location.hash.split('/')[2] || 'files');
+  const [scope, setScope] = useState('all');
+  const records = [
+    { value: 'overview', label: '概览' },
+    { value: 'files', label: '文件', badge: <small>12</small> },
+    { value: 'history', label: '提交记录' },
+    { value: 'metadata', label: '元数据' },
+    { value: 'settings', label: '设置', end: true },
+  ];
   return (
-    <Tabs
-      label="对象视图"
-      items={[
-        {
-          value: 'overview',
-          label: '概览',
-          content: <ObjectTitle title="声学样本集" meta="16 kHz · 单声道" />,
-        },
-        {
-          value: 'files',
-          label: '文件',
-          content: <ObjectTitle title="field-recording.wav" meta="WAV · 18 秒" />,
-        },
-        {
-          value: 'history',
-          label: '版本',
-          content: <ObjectTitle title="初始版本" meta="v1 · 1 个文件" />,
-        },
-      ]}
-    />
+    <>
+      <Tabs keepMounted
+        label="对象视图"
+        items={[
+          {
+            value: 'overview',
+            label: '概览',
+            content: <ObjectTitle title="声学样本集" meta="16 kHz · 单声道" />,
+          },
+          {
+            value: 'files',
+            label: '文件',
+            content: <ObjectTitle title="field-recording.wav" meta="WAV · 18 秒" />,
+          },
+          {
+            value: 'history',
+            label: '版本',
+            content: <ObjectTitle title="初始版本" meta="v1 · 1 个文件" />,
+          },
+        ]}
+      />
+      <h2>跨页导航</h2>
+      <TabNav label="档案页面" value={route} items={records.map(item => ({ ...item, href: '#components/tabs/' + item.value }))} />
+      <p>当前页面 · {records.find(item => item.value === route)?.label}</p>
+      <h2>视图切换</h2>
+      <ViewSwitcher label="录音范围" value={scope} onValueChange={setScope} items={[
+        { value: 'all', label: '全部录音' }, { value: 'mine', label: '我管理的' },
+        { value: 'shared', label: '与我共享', disabled: true },
+      ]} />
+      <p>{scope === 'all' ? '共 12 条录音' : '我管理的 4 条录音'}</p>
+    </>
   );
 }
 function MenuDemo() {

@@ -91,3 +91,16 @@ const loading: LoadingProps = { active: true, label: '同步中', children: '录
 // @ts-expect-error Tooltip triggers accept refs and events.
 const invalidHint: TooltipProps = { content: '更多', trigger: '图标' };
 void [drawer, unsupported, source, unnamed, toast, loading, invalidHint];
+
+import type { TabNavItem, TabsProps, ViewSwitcherProps } from '../packages/ui/dist/index.js';
+
+const panel: TabsProps = { label: '面板', items: [{ value: 'one', label: '概览', content: null }], keepMounted: true };
+const linkTab: TabNavItem = { value: 'list', label: '文件', href: '/files', badge: 12 };
+const unavailable: TabNavItem = { value: 'history', label: '记录', disabled: true };
+// @ts-expect-error An enabled navigation item requires a link destination.
+const noDestination: TabNavItem = { value: 'overview', label: '概览' };
+// @ts-expect-error Disabled navigation cannot have a working link.
+const deadLink: TabNavItem = { value: 'files', label: '文件', disabled: true, href: '/files' };
+// @ts-expect-error Controlled switching requires a handler.
+const noHandler: ViewSwitcherProps = { label: '范围', value: 'list', items: [] };
+void [panel, linkTab, unavailable, noDestination, deadLink, noHandler];
