@@ -1,6 +1,6 @@
 import { StrictMode, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ThemeProvider, TopBar } from '@eacsu/mina-ui';
+import { ThemeProvider, ToastProvider, TopBar } from '@eacsu/mina-ui';
 import '@eacsu/mina-ui/styles.css';
 import { Mark } from './identity';
 import { Catalog, defaultEntry } from './catalog';
@@ -41,7 +41,11 @@ function App() {
           { label: '工作台示例', href: '#workbench', current: workspace },
         ]}
       />
-      {workspace ? <Workbench /> : <Catalog slug={hash.split('/')[1] ?? defaultEntry} />}
+      {workspace ? (
+        <ToastProvider><Workbench /></ToastProvider>
+      ) : (
+        <Catalog slug={hash.split('/')[1] ?? defaultEntry} />
+      )}
     </ThemeProvider>
   );
 }

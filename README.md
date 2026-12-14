@@ -13,10 +13,23 @@ pnpm dev
 
 打开 [本地展厅](http://localhost:5173)。从「组件」浏览各组件的可操作示例和用法，从「工作台示例」体验搜索、类型筛选、卡片与列表切换、收藏和详情检查器。手机端从顶栏菜单进入。
 
+## 双滑块范围选择器
+
+进入[表单与工具栏](http://localhost:5173/#components/controls)，在「模型参数量」下拖动上下限、点击轨道或用方向键调节。右侧重置按钮恢复整个区间。示例使用对数刻度展示 235.1K 至 27.8B 的参数量，详见[RangeSlider 用法](./packages/ui/README.md#双滑块范围选择器)。
+
+## 卡片与资源目录
+
+- 在[卡片与列表](http://localhost:5173/#components/cards)对比普通分组、原有描边卡片和扁平卡片，勾选「模拟头像加载失败」验证首字符回退。
+- 在[资源卡片](http://localhost:5173/#components/resources)调整目录宽度、列数和间距，查看模型、数据集、合集和个人资源的不同排列。切换顶栏主题可检查白垣和苍渊两套配色。
+- 在[工作台示例](http://localhost:5173/#workbench)切换到「卡片视图」，通过卡片、右键或更多菜单查看详情与收藏。按 Esc 关闭检查器后，焦点回到原资源。若资源已移出当前收藏列表，焦点回到搜索框。
+
+现有的 `Card` 和 `Card outlined` 可以继续使用。新增目录优先用 `CardGrid` 和 `ResourceCard`，需要自定义结构时使用 `Card variant="flat"`。详见[组件包的卡片接口与组合示例](./packages/ui/README.md#卡片与资源目录)。在这些组件发布前，请用工作区依赖或本地打包文件验证。
+
 ## 构建和测试
 
 ```bash
 pnpm build
+pnpm test:types
 pnpm preview
 pnpm exec playwright install chromium
 pnpm test
@@ -43,7 +56,7 @@ pnpm pack:ui
 在另一个已有 React 19 和 React DOM 19 的项目中引用生成的文件：
 
 ```bash
-pnpm add /workspace/libs/mina-ui/artifacts/eacsu-mina-ui-0.1.2-alpha.1.tgz
+pnpm add /workspace/libs/mina-ui/artifacts/eacsu-mina-ui-0.2.0-alpha.1.tgz
 ```
 
 在同一个 pnpm workspace 中开发时可用 `"@eacsu/mina-ui": "workspace:*"`。
@@ -64,8 +77,9 @@ export function App() {
 
 ## 组合约定
 
-- `ThemeProvider` 将主题、滚动条和弹层样式限定在容器内。偏好为 `system`、`vallum` 或 `abyssus`，默认跟随系统。`storageKey` 可按工作区记住偏好。宿主通过 `preference` 和 `onPreferenceChange` 受控管理，或用 `defaultPreference` 指定初始默认值。`useMinaTheme()` 返回偏好、解析后的 `theme` 和 `setPreference`。每个主题容器拥有独立的弹层挂载点。
+- `ThemeProvider` 将主题、滚动条和弹层样式限定在容器内。偏好为 `system`、`vallum` 或 `abyssus`，默认跟随系统。`storageKey` 可按工作区记住偏好。宿主通过 `preference` 和 `onPreferenceChange` 受控管理，或用 `defaultPreference` 指定初始默认值。`useMinaTheme()` 返回偏好、解析后的 `theme`、手动切换基准 `manualTheme` 和 `setPreference`。每个主题容器拥有独立的弹层挂载点。
 - `TopBar` 接受品牌、链接、搜索和业务动作，自带窄屏导航与主题控件。可通过 `navigation`、`mobileNavigation` 和 `themeControl` 分别替换对应区域，传入 `null` 可隐藏。空链接不会生成默认导航。顶栏跟随画布底色，吸顶时仍保持连续。`Tabs` 负责页内视图，提供键盘切换和选中项短下划线。
+- 顶栏主题按钮左键切换明暗，右键开关跟随系统。跟随系统时，右键恢复原先的手动主题，左键选择原先手动主题的另一种。键盘可用 `Shift+F10` 开关跟随系统。
 - `ContextMenu` 与 `Dropdown` 可共用一组 `MenuAction`。为每项提供稳定的 `id`，启用项提供 `href` 或 `onSelect`。在选择事件中调用 `event.preventDefault()` 可保持菜单打开。触发元素需要接收原生事件和 ref。始终为右键操作提供一个键盘与触屏可用的「更多」入口。
 - `Inspector` 通过 `open`、`onOpenChange` 控制，支持 Esc 和焦点归还。`closeLabel` 设置关闭按钮的名称，`description` 渲染简短说明并关联到对话框。导入等操作期间可用 `dismissible={false}` 暂停用户关闭。动态切换对象或从菜单打开时可传入 `returnFocusTo`。`surface="glass"` 开启半透明虚化，默认表面为实底。
 - `Group`、`Field`、`ObjectTitle`、`Toolbar` 和 `ListRow` 用留白与对齐组织内容。`Card outlined` 可显示轻描边；用 `CardAction` 提供覆盖卡片的主操作，辅助按钮放在并列的 `CardActions` 中。用 `Button selected` 展示选中底色，调用方可搭配 `aria-current` 或 `aria-pressed` 表达含义。
@@ -82,3 +96,12 @@ export function App() {
 `Input` 和 `TextField` 默认使用四边框（`variant="outlined"`）。编辑紧凑参数或滑块旁的精确数值时，可用 `variant="underline"` 只显示底边。两种样式都支持键盘焦点和原生表单操作。
 
 `Slider` 和 `Checkbox` 保留原生输入的键盘操作、表单行为与 ref，并使用主题样式。滑块通过 `min`、`max`、`step` 配置范围，使用 `value` 或 `defaultValue` 管理数值，`onChange` 提供原生输入事件。复选框通过 `checked` 或 `defaultChecked` 管理勾选状态。
+
+### 浮层交互验证
+
+- 在[菜单与右键](http://localhost:5173/#components/menus)用方向键选项，检查分组和禁用项。在[气泡面板](http://localhost:5173/#components/popover)切换实底与半透明表面。
+- 打开[对话框](http://localhost:5173/#components/dialog)内的命名提示，按一次 Esc 收起提示，再按一次关闭对话框。焦点应回到编辑按钮。
+- 在[确认对话框](http://localhost:5173/#components/confirm)勾选模拟首次提交失败，核对忙碌、错误、重试和恢复示例。
+- 在[抽屉](http://localhost:5173/#components/drawer)中切换左侧、右侧和底部入口。展开[下拉选择器](http://localhost:5173/#components/select)，确认方向键会跳过禁用项，按 Esc 逐层关闭。
+- 在[消息提示](http://localhost:5173/#components/toast)连续发送四条通知，关闭一条检查补位。用 Tab 查看[工具提示](http://localhost:5173/#components/tooltip)，在[加载状态](http://localhost:5173/#components/loading)刷新或取消加载。
+- 在[工作台示例](http://localhost:5173/#workbench)选择资源的“更多操作 → 编辑属性”，更改类型和说明并保存，再点击资源查看结果。修改、重命名和移除都只影响本页内存，刷新后恢复原始示例。完整属性见[组件包说明](packages/ui/README.md#菜单与浮层)。

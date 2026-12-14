@@ -30,10 +30,10 @@ export function IconButton({
   return (
     <Button
       variant="ghost"
+      title={label}
       {...props}
       className={`mi-icon ${props.className ?? ''}`}
       aria-label={label}
-      title={label}
     >
       {children}
     </Button>
@@ -197,11 +197,20 @@ export function Group({ title, children }: { title: string; children: ReactNode 
     </section>
   );
 }
-export function ObjectTitle({ title, meta }: { title: string; meta?: ReactNode }) {
+export interface ObjectTitleProps {
+  title: string;
+  owner?: string;
+  separator?: ReactNode;
+  meta?: ReactNode;
+}
+export function ObjectTitle({ title, owner, separator = ' / ', meta }: ObjectTitleProps) {
   return (
     <span className="mi-object">
-      <strong>{title}</strong>
-      {meta && <small>{meta}</small>}
+      <strong>
+        {owner?.trim() && <span className="mi-object-owner">{owner}{separator}</span>}
+        {title}
+      </strong>
+      {(meta || meta === 0) && <small>{meta}</small>}
     </span>
   );
 }
@@ -214,25 +223,6 @@ export function Toolbar({ label, children }: { label: string; children: ReactNod
 }
 export function ListRow({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={'mi-row ' + className} {...props} />;
-}
-export interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  outlined?: boolean;
-}
-
-export function Card({ outlined = false, className = '', ...props }: CardProps) {
-  return <div className={`mi-card ${outlined ? 'mi-outlined' : ''} ${className}`} {...props} />;
-}
-
-export function CardAction({
-  className = '',
-  type = 'button',
-  ...props
-}: ComponentPropsWithRef<'button'>) {
-  return <button type={type} className={`mi-card-action ${className}`} {...props} />;
-}
-
-export function CardActions({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={`mi-card-actions ${className}`} {...props} />;
 }
 export function ScrollArea({
   label,

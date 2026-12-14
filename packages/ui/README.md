@@ -17,7 +17,7 @@ export function App() {
 
 提供全局顶栏、主题切换、横向标签、菜单与右键菜单、实底与虚化检查器、卡片、列表、表单、工具栏和滚动区域。仓库根目录运行 `pnpm dev` 可查看中文交互展厅。
 
-主题按钮按跟随系统、浅色、深色的顺序循环。显示器、太阳、月亮图标分别表示当前偏好。传入 `storageKey` 可保存偏好，受控应用使用 `preference` 和 `onPreferenceChange`。
+主题按钮左键切换明暗，右键开关跟随系统。跟随系统时，右键恢复原先的手动主题，左键选择原先手动主题的另一种。首次跟随且没有手动记录时，以当时的系统明暗为基准。键盘可用 `Shift+F10` 或菜单键开关跟随系统。传入 `storageKey` 可保存偏好和上次使用的手动主题，受控应用使用 `preference` 和 `onPreferenceChange`。
 
 菜单项需要稳定的 `id` 和动作。可使用 `onSelect(event)` 中的 `event.preventDefault()` 保持菜单打开。检查器使用 `closeLabel` 自定义关闭名称，`description` 渲染并关联简短的对话框说明，`dismissible={false}` 暂停用户关闭。
 
@@ -32,3 +32,176 @@ export function App() {
 `Slider` 和 `Checkbox` 保留原生输入的键盘操作、表单行为与 ref，并使用主题样式。滑块通过 `min`、`max`、`step` 配置范围，使用 `value` 或 `defaultValue` 管理数值，`onChange` 提供原生输入事件。复选框通过 `checked` 或 `defaultChecked` 管理勾选状态。
 
 可操作卡片使用 `CardAction` 和并列的 `CardActions`。按钮用 `selected` 显示选中配色，按用途传入 `aria-current` 或 `aria-pressed`。
+
+## 双滑块范围选择器
+
+```tsx
+import { RangeSlider } from '@eacsu/mina-ui'
+
+export function DurationFilter() {
+  return (
+    <RangeSlider
+      label="音频时长"
+      name="duration"
+      min={0}
+      max={60}
+      step={0.5}
+      defaultValue={[10, 45]}
+      formatValue={(n) => n + ' 秒'}
+      onValueChange={([low, high]) => console.log(low, high)}
+    />
+  )
+}
+```
+
+上下限可以重合，不能交叉。点击轨道移动最近的滑块，重合时可向两侧重新拉开。按 Tab 在上下限间切换，方向键按步长调整，Home 和 End 移到当前滑块的可用边界。
+
+- `label` 为两端提供读屏名称。`min`、`max` 和 `step` 默认为 0、100 和 1。设定正步长，`disabled` 禁用整个区间。
+- `defaultValue` 设置初始范围，省略时选中全部，支持表单重置。受控模式使用 `value` 和 `onValueChange`，值类型为 `RangeValue`，即只读二元组 `[下限, 上限]`。
+- `formatValue` 同时格式化两端文字和读屏提示。设置 `name` 后，`FormData.getAll(name)` 按上下限顺序返回原始数值字符串。展厅的模型示例使用 0 到 1000 的刻度，由应用换算为实际参数量。
+
+## 卡片与资源目录
+
+在已引入样式的 `ThemeProvider` 内使用下面的组件。两种主题共享排版和尺寸。资源数据、地址、权限、数字格式和相对时间由宿主提供。
+
+### 直接展示资源
+
+```tsx
+import { Avatar, CardGrid, ResourceCard } from '@eacsu/mina-ui'
+import { Download, Heart } from 'lucide-react'
+
+export function Directory() {
+  return (
+    <CardGrid>
+      <ResourceCard
+        title="waveform-archive"
+        owner="mina"
+        leading={<Avatar name="mina" alt="" />}
+        href="/datasets/mina/waveform-archive"
+        meta={['语音识别', 'Parquet', '3.2K 行']}
+        stats={[
+          { icon: <Download />, label: '下载', value: '4.2K' },
+          { icon: <Heart />, label: '喜欢', value: 0 },
+        ]}
+        trailing="昨天更新"
+      />
+    </CardGrid>
+  )
+}
+```
+
+上例使用 `lucide-react`，也可以传入项目自己的图标。
+
+| 接口 | 说明 |
+| --- | --- |
+| `CardGrid` | 根据容器内容宽度排列。同一行等高，末行保留列宽。默认 `columns="auto"`、`minCardWidth={304}`、`maxColumns={3}`，可用宽度达到 624px、944px 时依次切换为两列、三列。 |
+| `columns`、`gap` | 数字列数替代自动模式的上限，空间不足仍会降列。默认多列间距 16px、单列 12px，可用数字设置统一的像素间距。个人目录可设 `maxColumns={2}`。 |
+| `title`、`owner`、`leading` | 必填名称，两行占位。所有者和前置头像或图标可省略。合集可传 `ownerPlacement="above"` 和 22px 头像，默认排列是 `inline`。 |
+| `description`、`meta` | 描述最多两行。元数据传节点数组，自动跳过空值。 |
+| `stats`、`trailing`、`footer` | 统计项传图标、唯一标签和数值。末端可放更新时间。传入自定义底部内容时覆盖统计与末端内容。 |
+| `href`、`onClick`、`renderAction` | 三选一，分别用于原生链接、按钮和自定义主操作。省略全部时为只读卡片。 |
+| `actions` | 独立的收藏按钮、更多菜单等。交互控件放在此处，避免被整卡点击区域覆盖。 |
+
+接入路由时可传 `renderAction={(title) => <CardAction asChild><Link to={path}>{title}</Link></CardAction>}`。子组件需要接收并透传样式、原生事件和 ref。要使用右键菜单，可让 `renderAction` 返回 `ContextMenu`，用包含标题的 `CardAction` 作为其 `trigger`，同时在 `actions` 提供键盘和触屏入口。
+
+### 自由组合
+
+```tsx
+import {
+  Button, Card, CardAction, CardActions, CardDescription, CardFooter,
+  CardHeader, CardMeta, CardTitle, MetaList, ObjectTitle,
+} from '@eacsu/mina-ui'
+
+export function Recording({ save }: { save: () => void }) {
+  return (
+    <Card variant="flat">
+      <CardHeader>
+        <CardAction href="/archive">
+          <CardTitle><ObjectTitle owner="mina" title="录音档案" /></CardTitle>
+        </CardAction>
+        <CardActions><Button onClick={save}>收藏</Button></CardActions>
+      </CardHeader>
+      <CardDescription lines={1}>按说话人和采样率归档。</CardDescription>
+      <CardMeta><MetaList items={['WAV', null, '48 kHz']} /></CardMeta>
+      <CardFooter>今天更新</CardFooter>
+    </Card>
+  )
+}
+```
+
+- `Card` 默认及 `outlined` 样式保持原样。扁平卡片使用透明底、1px 描边、3px 圆角。主操作悬停只提亮边框，键盘聚焦显示整卡轮廓。
+- `CardAction` 默认为原生按钮，传入 `href` 时使用原生链接。每张卡片放一个主操作，与 `CardActions` 并列。外层滚动区应为焦点轮廓预留 4px。
+- `CardTitle` 默认 `lines={2}`、`reserveLines={true}`，短标题也占 48px。传入 `reserveLines={false}` 可按实际行数排版。`CardDescription` 默认最多两行，支持 `lines`。
+- `ObjectTitle` 保留原有 `title` 和 `meta`，可选 `owner` 和 `separator`。省略所有者会同时隐藏分隔符。
+- `Avatar` 默认 24px，支持 `size`。缺少 `src`、加载中或失败时，依次使用 `fallback`、`name` 首字符或问号。已在正文显示名称时，使用 `alt=""` 避免重复朗读。
+- `MetaList` 默认以居中点分隔，支持 `separator`，忽略空字符串、纯空白、布尔值、`null` 和 `undefined`，保留数字零。`IconStat` 通过 `label` 和 `value` 提供完整的可访问名称。
+
+## 菜单与浮层
+
+将触发器和面板放在同一个 `ThemeProvider` 下。浮层通过主题内的 Portal 渲染，嵌套主题会沿用最近一层配色。`Loading` 直接在所在区域展示。
+
+| 组件 | 用法 |
+| --- | --- |
+| `Dropdown`、`ContextMenu` | 传 `label`、可接收 ref 的 `trigger` 和 `items`。可用 `header` 显示账户信息，通过条目的 `groupLabel`、`separatorBefore` 和 `tone="danger"` 组织操作。 |
+| `Popover` | 用 `label` 标明用途，内容放在 `children`。支持 `open` 与 `onOpenChange` 受控使用，或用 `defaultOpen` 设置初始状态。`side` 和 `align` 决定优先位置，空间不足时自动避让。 |
+| `Dialog` | 传 `open`、`onOpenChange`、`title` 和内容。`description` 提供说明，`footer` 放操作。`size` 的 sm、md、lg 对应 420、560、720 像素。用 `busy` 暂停交互，或用 `dismissible={false}` 禁止用户关闭。 |
+| `ConfirmDialog` | 必填标题、说明和 `onConfirm`，用 `open` 与 `onOpenChange` 控制开关。默认聚焦取消，遮罩不能关闭。异步操作成功后请求关闭，失败会保留面板并展示错误，请抛出适合用户阅读的错误信息。 |
+| `Inspector` | 适用于持续查看或调整对象属性。实底为默认值，玻璃表面保持原有的 14 像素模糊。 |
+| `Drawer` | 用于有明确完成或取消操作的模态面板。沿用 `Dialog` 的属性。`side` 可选 `right`、`left`、`bottom`，默认从右侧打开。侧边默认 `sm`，底部占满可用宽度。 |
+| `Select` | 用于表单单选。提供 `label` 或通过 `Field` 关联标签。`options` 每项包含唯一的非空字符串 `value`、`label` 和可选的 `disabled`。支持 `name`、`required`、`defaultValue`、受控的 `value` 与 `onValueChange`，传空字符串可清空。 |
+| `Tooltip` | `content` 为简短说明。`trigger` 需转发事件、属性和 ref，图标按钮仍要提供可访问名称。默认在上方展示，支持 `side` 和 `delayDuration`。键盘聚焦时直接显示，悬停默认等待 350 毫秒。 |
+| `Loading` | 只传 `label` 时显示行内状态。传入子元素时，`active` 控制遮罩和区域的 `inert`、`aria-busy`，默认为开启。将取消按钮放在区域外。 |
+| `ToastProvider`、`useToast`、`Toast` | 在主题内挂载提供器。在后代组件中调用 `useToast()` 获取发送函数，或用 `Toast` 的 `open` 和 `onOpenChange` 自行控制单条消息。 |
+
+菜单、选择列表和气泡默认使用 75% 底色与 24 像素模糊，可显式指定 `surface="solid"`。浏览器不支持模糊时使用实底。对话框和抽屉支持 `returnFocusTo`，适用于从会消失的菜单项打开的场景。
+
+```tsx
+<ConfirmDialog
+  open={removing}
+  onOpenChange={setRemoving}
+  title="移除资源？"
+  description="资源将从当前合集中移除，原仓库保持不变。"
+  tone="danger"
+  confirmLabel="移除"
+  onConfirm={async () => { await removeEntry(id) }}
+/>
+```
+
+### 抽屉中的表单与反馈
+
+在 `ThemeProvider` 内放置 `<ToastProvider><SourceEditor /></ToastProvider>`。这个示例把选择保存在本地，重新打开时会恢复上次应用的值。
+
+```tsx
+import { useState } from 'react'
+import { Button, Drawer, Field, Select, ToastProvider, useToast } from '@eacsu/mina-ui'
+
+export function Example() {
+  return <ToastProvider><SourceEditor /></ToastProvider>
+}
+
+function SourceEditor() {
+  const [open, setOpen] = useState(false)
+  const [source, setSource] = useState('field')
+  const [draft, setDraft] = useState(source)
+  const notify = useToast()
+  function apply() {
+    setSource(draft)
+    setOpen(false)
+    notify({ title: '采集设置已保存', tone: 'success' })
+  }
+  return <>
+    <Button onClick={() => { setDraft(source); setOpen(true) }}>采集设置</Button>
+    <Drawer title="采集设置" open={open} onOpenChange={setOpen}
+      footer={<Button variant="primary" onClick={apply}>应用</Button>}>
+      <Field label="录音来源" renderControl={props => (
+        <Select {...props} value={draft} onValueChange={setDraft} options={[
+          { value: 'field', label: '现场录音' },
+          { value: 'studio', label: '录音室' },
+        ]} />
+      )} />
+    </Drawer>
+  </>
+}
+```
+
+`notify({ title, description, tone, duration })` 返回关闭当前消息的函数，排队中的消息也可以取消。`tone` 支持 `info`、`success`、`warning`、`error`。提供器默认展示 4000 毫秒，传 `duration={0}` 可保持显示。悬停或聚焦时暂停计时，按 F8 可进入通知区。`limit` 默认为 3，按发送顺序补位，仅约束通过 `useToast` 发出的消息。
