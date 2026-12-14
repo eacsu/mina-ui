@@ -742,7 +742,7 @@
   color: var(--mi-text-primary);
 }
 .mi-desktop-nav a[aria-current='page']::after,
-.mi-tab-list [data-state='active'] span::after {
+.mi-tab-item:is([data-state='active'], [aria-current='page'], [aria-pressed='true']) > .mi-tab-label::after {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -782,29 +782,58 @@
 .mi-tabs {
   min-width: 0;
 }
+.mi-tab-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.mi-tab-row > .mi-tab-list {
+  flex: 1;
+}
 .mi-tab-list {
+  min-width: 0;
   overflow-x: auto;
+  scrollbar-width: none;
   gap: 20px;
   padding: 3px;
   margin-inline: -3px;
 }
-.mi-tab-list button {
+.mi-tab-list > .mi-tab-item {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: transparent;
   border: 0;
-  padding: 4px 0;
+  padding: 0;
   min-height: 36px;
   white-space: nowrap;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
   color: var(--mi-text-secondary);
 }
-.mi-tab-list button span {
+.mi-tab-item > .mi-tab-label {
   position: relative;
   padding-block: 8px;
 }
-.mi-tab-list button[data-state='active'] {
+.mi-tab-item.mi-tab-end {
+  margin-inline-start: auto;
+}
+.mi-tab-item[aria-disabled='true'] {
+  opacity: .55;
+  cursor: default;
+}
+.mi-tab-list > .mi-tab-item:is(:hover:not(:disabled, [aria-disabled='true']), [data-state='active'], [aria-current='page'], [aria-pressed='true']) {
   color: var(--mi-text-primary);
 }
-.mi-tab-list [data-state='active'] span::after {
+.mi-tab-item:is([data-state='active'], [aria-current='page'], [aria-pressed='true']) > .mi-tab-label::after {
   bottom: 1px;
+}
+.mi-tab-panel[data-state='inactive'] {
+  display: none;
 }
 .mi-tab-panel {
   min-width: 0;
@@ -1007,7 +1036,7 @@
     scrollbar-color: auto;
     scrollbar-width: auto;
   }
-  .mi-tab-list [data-state='active'] span::after,
+  .mi-tab-item:is([data-state='active'], [aria-current='page'], [aria-pressed='true']) > .mi-tab-label::after,
   .mi-desktop-nav [aria-current='page']::after {
     background: Highlight;
   }

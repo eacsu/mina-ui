@@ -205,3 +205,25 @@ function SourceEditor() {
 ```
 
 `notify({ title, description, tone, duration })` 返回关闭当前消息的函数，排队中的消息也可以取消。`tone` 支持 `info`、`success`、`warning`、`error`。提供器默认展示 4000 毫秒，传 `duration={0}` 可保持显示。悬停或聚焦时暂停计时，按 F8 可进入通知区。`limit` 默认为 3，按发送顺序补位，仅约束通过 `useToast` 发出的消息。
+
+## 横向标签与导航
+
+同一页面的面板用 `Tabs`。默认卸载非活动内容。需要保留表单草稿时传入 `keepMounted`，隐藏面板中的订阅仍会运行。跨页面跳转用 `TabNav`，由当前路由决定 `value`。筛选或切换已存在的视图用 `ViewSwitcher`，由页面持有状态。
+
+```tsx
+<Tabs label="样本详情" keepMounted items={[
+  { value: 'info', label: '概览', content: <Overview /> },
+  { value: 'notes', label: '备注', content: <Notes /> }
+]} />
+<TabNav label="档案页面" value={page} items={[
+  { value: 'all', label: '概览', href: '/archive' },
+  { value: 'files', label: '文件', badge: <small>12</small>, asChild: true, children: <Link to="/archive/files" /> },
+  { value: 'history', label: '历史', disabled: true },
+  { value: 'settings', label: '设置', end: true, href: '/archive/settings' }
+]} />
+<ViewSwitcher label="范围" value={scope} onValueChange={setScope} items={[
+  { value: 'all', label: '全部' }, { value: 'mine', label: '我管理的' }
+]} />
+```
+
+`asChild` 接收能透传 className、aria-current 和 children 的路由链接。文字来自 label，徽标放在 badge，末端入口用 end。Tabs 和 TabNav 的 actions 位于滚动区域外。选中线由组件绘制，业务样式仅调整容器布局。

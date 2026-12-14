@@ -13,6 +13,10 @@ pnpm dev
 
 打开 [本地展厅](http://localhost:5173)。从「组件」浏览各组件的可操作示例和用法，从「工作台示例」体验搜索、类型筛选、卡片与列表切换、收藏和详情检查器。手机端从顶栏菜单进入。
 
+## 横向标签与导航
+
+打开[横向标签](http://localhost:5173/#components/tabs)体验 Tabs、TabNav 和 ViewSwitcher。方向键切换面板，页面链接支持新窗口打开，视图开关保留页面状态。详见[导航用法](./packages/ui/README.md#横向标签与导航)。
+
 ## 双滑块范围选择器
 
 进入[表单与工具栏](http://localhost:5173/#components/controls)，在「模型参数量」下拖动上下限、点击轨道或用方向键调节。右侧重置按钮恢复整个区间。示例使用对数刻度展示 235.1K 至 27.8B 的参数量，详见[RangeSlider 用法](./packages/ui/README.md#双滑块范围选择器)。
@@ -56,7 +60,7 @@ pnpm pack:ui
 在另一个已有 React 19 和 React DOM 19 的项目中引用生成的文件：
 
 ```bash
-pnpm add /workspace/libs/mina-ui/artifacts/eacsu-mina-ui-0.2.0-alpha.1.tgz
+pnpm add /workspace/libs/mina-ui/artifacts/eacsu-mina-ui-0.2.0-alpha.2.tgz
 ```
 
 在同一个 pnpm workspace 中开发时可用 `"@eacsu/mina-ui": "workspace:*"`。
