@@ -7,29 +7,52 @@ import {
   Copy,
   Ellipsis,
   Layers,
+  LayoutGrid,
   List,
   MenuSquare,
+  AppWindow,
+  Trash2,
+  MessageSquare,
   PanelRight,
+  PanelRightOpen,
+  ListFilter,
+  Bell,
+  MessageCircleQuestion,
+  LoaderCircle,
   PanelTop,
   Palette,
+  RotateCcw,
   Rows3,
   TextCursorInput,
 } from 'lucide-react';
 import {
+  ToastProvider,
+  Avatar,
   Button,
   Card,
   CardAction,
   CardActions,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardMeta,
+  CardTitle,
   Checkbox,
   ContextMenu,
+  Dialog,
+  ConfirmDialog,
+  Popover,
   Dropdown,
   Field,
   Group,
   IconButton,
+  IconStat,
   Inspector,
   Input,
   ListRow,
+  MetaList,
   ObjectTitle,
+  RangeSlider,
   ScrollArea,
   SearchInput,
   Slider,
@@ -44,6 +67,8 @@ import {
   type Surface,
 } from '@eacsu/mina-ui';
 import { Mark, ThemeSample } from './identity';
+import { DrawerDemo, SelectDemo, ToastDemo, TooltipDemo, LoadingDemo } from './overlay-examples';
+import { ResourceDemo } from './resource-demo';
 
 const entries = [
   {
@@ -75,6 +100,41 @@ const entries = [
     desc: '在对象上点右键，或打开更多菜单。两种入口提供相同的操作。',
   },
   {
+    slug: 'popover', group: '浮层', title: '气泡面板', icon: MessageSquare,
+    keywords: 'Popover 弹层',
+    desc: '在触发按钮旁调整显示选项。点击外部或按 Esc 收起，勾选结果会保留。',
+  },
+  {
+    slug: 'dialog', group: '浮层', title: '对话框', icon: AppWindow,
+    keywords: 'Dialog 模态 弹窗',
+    desc: '编辑样本名称，或在对话框中展开命名提示。按 Esc 只关闭最上层。',
+  },
+  {
+    slug: 'confirm', group: '浮层', title: '确认对话框', icon: Trash2,
+    keywords: 'ConfirmDialog 删除 危险操作',
+    desc: '删除前默认聚焦取消。试试模拟提交失败，查看错误提示并重试。',
+  },
+  {
+    slug: 'drawer', title: '抽屉', group: '浮层', icon: PanelRightOpen, keywords: 'Drawer 侧栏 底部',
+    desc: '从三个方向打开采集设置。可以更改来源后应用，或按 Esc 放弃这次编辑。',
+  },
+  {
+    slug: 'select', title: '下拉选择器', group: '浮层', icon: ListFilter, keywords: 'Select 表单 选项',
+    desc: '选择一个录音来源。用方向键浏览可用选项，按 Enter 确认，按 Esc 取消。',
+  },
+  {
+    slug: 'toast', title: '消息提示', group: '浮层', icon: Bell, keywords: 'Toast 通知 反馈',
+    desc: '连续发送四条消息，最多同时显示三条。鼠标停留或键盘聚焦时暂停计时。',
+  },
+  {
+    slug: 'tooltip', title: '工具提示', group: '浮层', icon: MessageCircleQuestion, keywords: 'Tooltip 悬停 提示',
+    desc: '将鼠标移到图标上或用 Tab 聚焦，查看操作说明。按 Esc 收起提示。',
+  },
+  {
+    slug: 'loading', title: '加载状态', group: '浮层', icon: LoaderCircle, keywords: 'Loading 遮罩 加载中',
+    desc: '刷新列表，观察行内提示和区域遮罩。加载时可以取消，列表原有的位置会保留。',
+  },
+  {
     slug: 'inspector',
     group: '浮层',
     title: '检查器',
@@ -89,11 +149,19 @@ const entries = [
     desc: '观察普通分组、带边界的独立对象与可操作卡片的差别。',
   },
   {
+    slug: 'resources',
+    group: '内容',
+    title: '资源卡片',
+    icon: LayoutGrid,
+    desc: '调整目录宽度，查看不同列数下的标题与统计对齐效果。',
+  },
+  {
     slug: 'controls',
     group: '内容',
     title: '表单与工具栏',
+    keywords: '双滑块 范围 滑条 区间 RangeSlider',
     icon: TextCursorInput,
-    desc: '用间距组织字段，让操作的视觉分量跟随它的用途。',
+    desc: '拖动两个滑块选择范围，或用方向键微调上下限。',
   },
   {
     slug: 'scroll',
@@ -111,12 +179,44 @@ const snippets: Record<string, string> = {
   tabs: '<Tabs label="对象视图" items={[\n  { value: "overview", label: "概览", content: <Overview /> },\n  { value: "files", label: "文件", content: <Files /> }\n]} />',
   menus:
     '<ContextMenu label="对象操作" trigger={<button>样本记录</button>} items={actions} />\n<Dropdown label="对象操作" trigger={<Button>更多</Button>} items={actions} />',
+  popover: '<Popover label="显示选项" trigger={<Button>显示选项</Button>}>\n  <label><Checkbox checked={showId} onChange={e => setShowId(e.target.checked)} />显示标识</label>\n</Popover>',
+  dialog: '<Dialog title="编辑样本" open={open} onOpenChange={setOpen}\n  footer={<Button onClick={save}>保存</Button>}>\n  <TextField label="样本名称" value={name} onChange={e => setName(e.target.value)} />\n</Dialog>',
+  confirm: '<ConfirmDialog title="删除样本？" description="删除后无法恢复。"\n  open={open} onOpenChange={setOpen} tone="danger"\n  confirmLabel="删除样本" onConfirm={removeSample} />',
+  drawer: '<Drawer title="采集设置" side="right" open={open} onOpenChange={setOpen}\n  footer={<Button onClick={apply}>应用</Button>}>\n  <Settings />\n</Drawer>',
+  select: '<Select label="录音来源" name="source" value={source} onValueChange={setSource}\n  options={[{ value: "field", label: "现场录音" }, { value: "studio", label: "录音室" }]} />',
+  toast: 'function SaveNotice() {\n  const notify = useToast()\n  return <Button onClick={() => notify({ tone: "success", title: "已保存" })}>发送提示</Button>\n}\n\n<ToastProvider limit={3}><SaveNotice /></ToastProvider>',
+  tooltip: '<Tooltip content="添加到收藏" trigger={<IconButton label="收藏录音"><Heart /></IconButton>} />',
+  loading: '<Loading active={pending} label="正在读取录音…">\n  <RecordingList />\n</Loading>',
   inspector:
     '<Inspector title="样本属性" open={open} onOpenChange={setOpen} surface="glass">\n  <ObjectTitle title="采样率" meta="48 kHz" />\n</Inspector>',
   cards:
-    '<Card outlined>\n  <CardAction onClick={openDetails}>打开样本</CardAction>\n  <CardActions>{moreMenu}</CardActions>\n</Card>',
-  controls:
-    '<Group title="采样设置">\n  <TextField label="记录名称" variant="underline" value={name} onChange={e => setName(e.target.value)} />\n  <Toolbar label="记录操作"><Button onClick={save}>保存</Button></Toolbar>\n</Group>',
+    '<Card variant="flat">\n  <CardHeader>\n    <CardAction href="#workbench"><CardTitle>语音档案</CardTitle></CardAction>\n    <CardActions>{moreMenu}</CardActions>\n  </CardHeader>\n  <CardDescription>整理现场录音与校对结果。</CardDescription>\n  <CardFooter>昨天更新</CardFooter>\n</Card>',
+  resources: `import { Avatar, CardGrid, ResourceCard } from '@eacsu/mina-ui'
+
+<CardGrid minCardWidth={304} maxColumns={3}>
+  <ResourceCard
+    href="#workbench"
+    leading={<Avatar name="mina" alt="" />}
+    owner="mina"
+    title="waveform-archive"
+    meta={['语音识别', 'Parquet', '3.2K 行']}
+    trailing="昨天更新"
+  />
+</CardGrid>`,
+  controls: `import { Button, Group, RangeSlider, TextField, Toolbar } from '@eacsu/mina-ui'
+
+<Group title="采样设置">
+  <RangeSlider
+    label="时长"
+    min={0}
+    max={60}
+    defaultValue={[10, 45]}
+    formatValue={seconds => seconds + ' 秒'}
+    onValueChange={([min, max]) => console.log(min, max)}
+  />
+  <TextField label="记录名称" variant="underline" value={name} onChange={e => setName(e.target.value)} />
+  <Toolbar label="记录操作"><Button onClick={save}>保存</Button></Toolbar>
+</Group>`,
   scroll:
     '<ScrollArea label="样本记录" style={{ maxHeight: 240 }}>\n  {records.map(record => <ListRow key={record.id}>{record.name}</ListRow>)}\n</ScrollArea>',
 };
@@ -247,7 +347,7 @@ function MenuDemo() {
   const [copied, setCopied] = useState('');
   const items: MenuAction[] = [
     { id: 'favorite', label: saved ? '取消收藏' : '收藏', onSelect: () => setSaved(!saved) },
-    { id: 'copy-name', label: '预览复制内容', shortcut: '名称', onSelect: (event) => {
+    { id: 'copy-name', groupLabel: '复制', label: '预览复制内容', shortcut: '名称', onSelect: (event) => {
       event.preventDefault();
       setCopied('样本记录');
     } },
@@ -255,7 +355,7 @@ function MenuDemo() {
       event.preventDefault();
       setCopied('field-recording');
     } },
-    { id: 'archive', label: '归档', disabled: true, href: '#archive' },
+    { id: 'archive', separatorBefore: true, label: '归档', disabled: true, href: '#archive' },
   ];
   return (
     <div className="demo-menu">
@@ -276,6 +376,7 @@ function MenuDemo() {
       />
       <Dropdown
         label="样本操作"
+        header={<ObjectTitle title="样本记录" meta="field-recording" />}
         items={items}
         trigger={
           <IconButton label="样本的更多操作">
@@ -338,12 +439,45 @@ function InspectDemo() {
     </>
   );
 }
+function FlatCardDemo() {
+  const [broken, setBroken] = useState(false);
+  const { theme } = useMinaTheme();
+  return (
+    <Group title="扁平卡片">
+      <Card variant="flat">
+        <CardHeader>
+          <Avatar
+            name="mina"
+            alt="Mina 的头像"
+            src={broken ? 'data:image/png;base64,AA==' : `/favicon-${theme === 'abyssus' ? 'dark' : 'light'}.svg`}
+          />
+          <CardAction asChild>
+            <a href="#workbench"><CardTitle><ObjectTitle owner="mina" title="语音档案" /></CardTitle></a>
+          </CardAction>
+        </CardHeader>
+        <CardDescription>整理现场录音与校对结果。点击卡片进入工作台。</CardDescription>
+        <CardFooter><IconStat icon={<Layers />} label="版本" value={0} />昨天更新</CardFooter>
+      </Card>
+      <Card variant="flat">
+        <CardHeader>
+          <CardTitle reserveLines={false}>归档说明</CardTitle>
+        </CardHeader>
+        <CardMeta><MetaList items={['只读', null, ' ', '待复核', 0]} /></CardMeta>
+      </Card>
+      <label className="choice-label">
+        <Checkbox checked={broken} onChange={(event) => setBroken(event.target.checked)} />
+        模拟头像加载失败
+      </label>
+    </Group>
+  );
+}
 function CardDemo() {
   const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const [matrix, setMatrix] = useState('arbi');
   return (
     <div className="card-demo">
+      <FlatCardDemo />
       <Group title="普通分组">
         <ListRow>
           <ObjectTitle title="采样率" meta="48 kHz" />
@@ -390,6 +524,27 @@ function CardDemo() {
     </div>
   );
 }
+const compactCount = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+function formatParameters(tick: number) {
+  // Cover five orders of magnitude without losing the small models at the left edge.
+  return compactCount.format(235_100 * (27_800_000_000 / 235_100) ** (tick / 1000));
+}
+
+function FormDemo() {
+  return (
+    <>
+      <form className="range-demo">
+        <div className="range-heading">
+          <h3>模型参数量</h3>
+          <IconButton type="reset" label="重置范围"><RotateCcw /></IconButton>
+        </div>
+        <RangeSlider label="模型参数量" max={1000} name="parameters" formatValue={formatParameters} />
+      </form>
+      <ControlsDemo />
+    </>
+  );
+}
+
 const gainRange = { min: -12, max: 12, step: 1 };
 const initialGain = { value: 0, text: '0', invalid: false };
 
@@ -532,9 +687,18 @@ const demos = {
   topbar: HeaderDemo,
   tabs: TabDemo,
   menus: MenuDemo,
+  dialog: DialogDemo,
+  confirm: ConfirmDemo,
+  popover: PopoverDemo,
+  drawer: DrawerDemo,
+  select: SelectDemo,
+  toast: ToastDemo,
+  tooltip: TooltipDemo,
+  loading: LoadingDemo,
   inspector: InspectDemo,
   cards: CardDemo,
-  controls: ControlsDemo,
+  resources: ResourceDemo,
+  controls: FormDemo,
   scroll: ScrollDemo,
 };
 
@@ -576,9 +740,11 @@ export function Catalog({ slug }: { slug: string }) {
   const entry = entries.find((item) => item.slug === slug) ?? entries[0];
   const Demo = demos[entry.slug as keyof typeof demos];
   const [search, setSearch] = useState('');
-  const filtered = entries.filter((e) => (e.title + e.group).includes(search.trim()));
+  const filtered = entries.filter((e) =>
+    (e.title + e.group + (e.keywords ?? '')).toLowerCase().includes(search.trim().toLowerCase()),
+  );
   return (
-    <div className="catalog">
+    <div className={entry.slug === 'resources' ? 'catalog catalog-wide' : 'catalog'}>
       <aside className="catalog-side">
         <h2>组件目录</h2>
         <SearchInput
@@ -625,19 +791,84 @@ export function Catalog({ slug }: { slug: string }) {
         <article key={entry.slug}>
           <h1>{entry.title}</h1>
           <p className="intro">{entry.desc}</p>
-          {entry.slug === 'themes' ? (
+          {entry.slug === 'themes' || entry.slug === 'resources' ? (
             <Demo />
           ) : (
             <>
               <h2>交互预览</h2>
               <div className="component-preview">
-                <Demo />
+                {entry.slug === 'toast' ? <ToastProvider><Demo /></ToastProvider> : <Demo />}
               </div>
             </>
           )}
           <Snippet code={snippets[entry.slug]} />
         </article>
       </main>
+    </div>
+  );
+}
+
+function PopoverDemo() {
+  const [showId, setShowId] = useState(true);
+  const [solid, setSolid] = useState(false);
+  return (
+    <div className="overlay-sample">
+      <ObjectTitle title="现场样本" meta={showId ? 'field-recording' : undefined} />
+      <Popover label="显示选项" surface={solid ? 'solid' : 'glass'} trigger={<Button>显示选项 <ChevronDown /></Button>}>
+        <div className="overlay-options">
+          <strong>显示选项</strong>
+          <label><Checkbox checked={showId} onChange={e => setShowId(e.target.checked)} />显示标识</label>
+          <label><Checkbox checked={solid} onChange={e => setSolid(e.target.checked)} />使用实底</label>
+        </div>
+      </Popover>
+    </div>
+  );
+}
+
+function DialogDemo() {
+  const [name, setName] = useState('现场样本');
+  const [draft, setDraft] = useState(name);
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="overlay-sample">
+      <ObjectTitle title={name} meta="field-recording" />
+      <Button onClick={() => { setDraft(name); setOpen(true); }}>编辑样本</Button>
+      <Dialog title="编辑样本" open={open} onOpenChange={setOpen} footer={
+        <>
+          <Button onClick={() => setOpen(false)}>取消</Button>
+          <Button variant="primary" disabled={!draft.trim()} onClick={() => { setName(draft.trim()); setOpen(false); }}>保存</Button>
+        </>
+      }>
+        <TextField label="样本名称" value={draft} onChange={e => setDraft(e.target.value)} />
+        <Popover label="命名提示" trigger={<Button variant="ghost">命名提示</Button>}>
+          <div className="overlay-options">名称可以包含录音地点和日期，方便后续检索。</div>
+        </Popover>
+      </Dialog>
+    </div>
+  );
+}
+
+function ConfirmDemo() {
+  const [open, setOpen] = useState(false);
+  const [fail, setFail] = useState(false);
+  const [removed, setRemoved] = useState(false);
+  return (
+    <div className="overlay-sample">
+      <div className="overlay-options">
+        <span role="status">{removed ? '已删除现场样本' : '现场样本'}</span>
+        <label><Checkbox checked={fail} onChange={e => setFail(e.target.checked)} />模拟首次提交失败</label>
+      </div>
+      <Button onClick={() => removed ? setRemoved(false) : setOpen(true)}>{removed ? '恢复示例' : '删除样本'}</Button>
+      <ConfirmDialog title="删除样本？" description="将从当前示例中移除「现场样本」。"
+        open={open} onOpenChange={setOpen} tone="danger" confirmLabel="删除样本"
+        onConfirm={async () => {
+          await new Promise(resolve => setTimeout(resolve, 800));
+          if (fail) {
+            setFail(false);
+            throw new Error('提交失败，样本仍保留。请重试。');
+          }
+          setRemoved(true);
+        }} />
     </div>
   );
 }

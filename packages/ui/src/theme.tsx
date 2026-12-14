@@ -18,20 +18,33 @@ export interface ThemeProviderProps {
 interface ThemeContextValue {
   theme: MinaTheme;
   preference: ThemePreference;
+  manualTheme: MinaTheme;
   setPreference: (value: ThemePreference) => void;
+}
+
+interface ThemeSelection {
+  preference?: ThemePreference;
+  lastManualTheme?: MinaTheme;
 }
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const PortalContext = createContext<HTMLElement | null>(null);
 const query = '(prefers-color-scheme: dark)';
 
-function readPreference(key?: string): ThemePreference | undefined {
-  if (!key || typeof window === 'undefined') return;
+function isManualTheme(value: string | null | undefined): value is MinaTheme {
+  return value === 'vallum' || value === 'abyssus';
+}
+
+function readSelection(key?: string): ThemeSelection {
+  if (!key || typeof window === 'undefined') return {};
   try {
     const value = window.localStorage.getItem(key);
-    if (value === 'system' || value === 'vallum' || value === 'abyssus') return value;
+    if (value === 'system' || isManualTheme(value)) return { preference: value };
+    const lastManualTheme = value?.match(/^system:(vallum|abyssus)$/)?.[1];
+    if (isManualTheme(lastManualTheme)) return { preference: 'system', lastManualTheme };
   } catch {
     // Storage may be unavailable in an embedded document.
   }
+  return {};
 }
 
 function subscribeToSystem(update: () => void) {
@@ -62,21 +75,28 @@ export function ThemeProvider({
 }: ThemeProviderProps) {
   const [stored, setStored] = useState(() => ({
     key: storageKey,
-    value: controlled === undefined ? readPreference(storageKey) : undefined,
+    selection: readSelection(controlled === undefined ? storageKey : undefined),
   }));
-  let choice = stored.value;
+  let selection = stored.selection;
   if (controlled === undefined && stored.key !== storageKey) {
-    choice = readPreference(storageKey);
-    setStored({ key: storageKey, value: choice });
+    selection = readSelection(storageKey);
+    setStored({ key: storageKey, selection });
   }
-  const preference = controlled ?? choice ?? defaultPreference;
+  const preference = controlled ?? selection.preference ?? defaultPreference;
+  const [lastControlledTheme, setLastControlledTheme] = useState<MinaTheme | undefined>(
+    controlled === 'system' ? undefined : controlled,
+  );
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (controlled && controlled !== 'system') setLastControlledTheme(controlled);
+  }, [controlled]);
 
   useEffect(() => {
     if (!storageKey || controlled !== undefined) return;
     const sync = (event: StorageEvent) => {
       if (event.key === storageKey || event.key === null) {
-        setStored({ key: storageKey, value: readPreference(storageKey) });
+        setStored({ key: storageKey, selection: readSelection(storageKey) });
       }
     };
     window.addEventListener('storage', sync);
@@ -90,23 +110,26 @@ export function ThemeProvider({
     getServerTheme,
   );
   const theme = preference === 'system' ? systemTheme : preference;
+  const rememberedTheme = controlled === undefined ? selection.lastManualTheme : lastControlledTheme;
+  const manualTheme = preference === 'system' ? rememberedTheme ?? theme : preference;
   const setPreference = useCallback(
     (value: ThemePreference) => {
       if (controlled === undefined) {
-        setStored({ key: storageKey, value });
+        const lastManualTheme = value === 'system' ? manualTheme : undefined;
+        setStored({ key: storageKey, selection: { preference: value, lastManualTheme } });
         try {
-          if (storageKey) window.localStorage.setItem(storageKey, value);
+          if (storageKey) window.localStorage.setItem(storageKey, lastManualTheme ? `system:${lastManualTheme}` : value);
         } catch {
           // Preserve the in-memory preference.
         }
       }
       onPreferenceChange?.(value);
     },
-    [controlled, onPreferenceChange, storageKey],
+    [controlled, manualTheme, onPreferenceChange, storageKey],
   );
 
   return (
-    <ThemeContext.Provider value={{ theme, preference, setPreference }}>
+    <ThemeContext.Provider value={{ theme, preference, manualTheme, setPreference }}>
       <PortalContext.Provider value={portal}>
         <div className={'mina-ui ' + className} data-theme={theme}>
           {children}
@@ -128,19 +151,34 @@ export function useThemePortal() {
 }
 
 const preferenceControls = {
-  system: { label: '跟随系统', next: 'vallum', icon: Monitor },
-  vallum: { label: '浅色', next: 'abyssus', icon: Sun },
-  abyssus: { label: '深色', next: 'system', icon: Moon },
+  system: { label: '跟随系统', icon: Monitor },
+  vallum: { label: '浅色', icon: Sun },
+  abyssus: { label: '深色', icon: Moon },
 } as const;
 
 export function ThemeToggle() {
-  const { preference, setPreference } = useMinaTheme();
-  const { label, next, icon: Icon } = preferenceControls[preference];
+  const { preference, manualTheme, setPreference } = useMinaTheme();
+  const { label, icon: Icon } = preferenceControls[preference];
+  const next = manualTheme === 'vallum' ? 'abyssus' : 'vallum';
+  const followingSystem = preference === 'system';
+  const systemAction = followingSystem ? `恢复${preferenceControls[manualTheme].label}` : '跟随系统';
+  const toggleSystem = () => setPreference(followingSystem ? manualTheme : 'system');
 
   return (
     <IconButton
-      label={`主题偏好：${label}，切换到${preferenceControls[next].label}`}
+      label={`主题偏好：${label}。点击切换到${preferenceControls[next].label}，右键${systemAction}`}
       onClick={() => setPreference(next)}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        toggleSystem();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+          event.preventDefault();
+          if (!event.repeat) toggleSystem();
+        }
+      }}
+      aria-keyshortcuts="ContextMenu Shift+F10"
     >
       <Icon aria-hidden="true" />
     </IconButton>

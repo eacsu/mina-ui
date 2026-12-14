@@ -105,7 +105,8 @@ test('实底、虚化与降级样式', async ({ page }) => {
   const trigger = page.getByRole('button', { name: '查看样本属性' });
   await page.getByRole('button', { name: '表面：半透明虚化' }).press('Enter');
   const surfaceMenu = page.getByRole('menu', { name: '表面' });
-  await expect(surfaceMenu).toHaveCSS('border-radius', '8px');
+  await expect(surfaceMenu).toHaveCSS('border-radius', '6px');
+  await expect(surfaceMenu).toHaveCSS('backdrop-filter', 'blur(24px)');
   await surfaceMenu.getByRole('menuitem', { name: '实底' }).press('Enter');
   await trigger.click();
   const panel = page.getByRole('dialog');
@@ -181,33 +182,61 @@ test('目录滚动时完整显示搜索框的焦点环', async ({ page }, info) 
   expect(outlineFits).toBe(true);
 });
 
-test('三态主题恢复跟随系统，工作区换 key 时保留子控件状态', async ({ page }) => {
+test('左键切换明暗，右键开关跟随系统并记住切换前的主题', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => {
+    const key = 'mina-ui:theme';
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, 'system');
+  });
   await page.goto('/');
-  const top = page.locator('.showcase > header');
-  const toggle = top.getByRole('button', { name: /^主题偏好：/ });
-  await expect(toggle).toHaveCount(1);
+  const root = page.locator('.showcase');
+  const toggle = root.locator(':scope > header').getByRole('button', { name: /^主题偏好：/ });
   await expect(toggle.locator('.lucide-monitor')).toBeVisible();
   await toggle.click();
   await expect(toggle.locator('.lucide-sun')).toBeVisible();
-  await expect(page.locator('.showcase')).toHaveAttribute('data-theme', 'vallum');
+  await expect(root).toHaveAttribute('data-theme', 'vallum');
   await toggle.click();
   await expect(toggle.locator('.lucide-moon')).toBeVisible();
-  await expect(page.locator('.showcase')).toHaveAttribute('data-theme', 'abyssus');
-  await toggle.click();
+  await expect(root).toHaveAttribute('data-theme', 'abyssus');
+  await toggle.click({ button: 'right' });
   await expect(toggle.locator('.lucide-monitor')).toBeVisible();
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(page.locator('.showcase')).toHaveAttribute('data-theme', 'vallum');
+  await expect(root).toHaveAttribute('data-theme', 'vallum');
+  await page.reload();
+  await expect(toggle.locator('.lucide-monitor')).toBeVisible();
+  await toggle.click({ button: 'right' });
+  await expect(toggle.locator('.lucide-moon')).toBeVisible();
+  await expect(root).toHaveAttribute('data-theme', 'abyssus');
 
+  await toggle.click({ button: 'right' });
+  await expect(root).toHaveAttribute('data-theme', 'vallum');
+  await toggle.click();
+  await expect(toggle.locator('.lucide-sun')).toBeVisible();
+  await expect(root).toHaveAttribute('data-theme', 'vallum');
+  await toggle.press('Shift+F10');
+  await expect(toggle.locator('.lucide-monitor')).toBeVisible();
+  await toggle.press('ContextMenu');
+  await expect(toggle.locator('.lucide-sun')).toBeVisible();
+});
+
+test('工作区分别记住跟随系统前的主题并保留子控件状态', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
   const preview = page.locator('.workspace-theme-preview');
   const workspaceToggle = preview.getByRole('button', { name: /^主题偏好：/ });
   await workspaceToggle.click();
-  await workspaceToggle.click();
+  await expect(workspaceToggle.locator('.lucide-moon')).toBeVisible();
+  await workspaceToggle.click({ button: 'right' });
   await preview.getByRole('textbox', { name: '工作区备注' }).fill('备注');
   await page.getByRole('button', { name: '实验工作区' }).click();
   await expect(workspaceToggle.locator('.lucide-monitor')).toBeVisible();
   await expect(preview).toHaveAttribute('data-theme', 'vallum');
+  await workspaceToggle.click({ button: 'right' });
+  await expect(workspaceToggle.locator('.lucide-sun')).toBeVisible();
+  await workspaceToggle.click({ button: 'right' });
   await page.getByRole('button', { name: '档案工作区' }).click();
+  await expect(workspaceToggle.locator('.lucide-monitor')).toBeVisible();
+  await workspaceToggle.click({ button: 'right' });
   await expect(workspaceToggle.locator('.lucide-moon')).toBeVisible();
   await expect(preview).toHaveAttribute('data-theme', 'abyssus');
   await expect(preview.getByRole('textbox', { name: '工作区备注' })).toHaveValue('备注');
@@ -368,7 +397,6 @@ test('两套主题的选中项次要文字对比度达到 4.5', async ({ page })
   const selected = group.getByRole('button', { name: /arbi-agc/ });
   await expect(selected).toHaveAttribute('aria-current', 'true');
   const toggle = header.getByRole('button', { name: /^主题偏好：/ });
-  await toggle.click();
   for (const theme of ['vallum', 'abyssus']) {
     if (theme === 'abyssus') await toggle.click();
     await expect(page.locator('.showcase')).toHaveAttribute('data-theme', theme);

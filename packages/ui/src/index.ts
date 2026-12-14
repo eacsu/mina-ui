@@ -1,6 +1,12 @@
 export { ThemeProvider, ThemeToggle, useMinaTheme } from './theme.js';
 export type { MinaTheme, ThemePreference, ThemeProviderProps } from './theme.js';
 export * from './primitives.js';
+export * from './cards.js';
+export * from './metadata.js';
+export * from './resource-card.js';
 export * from './navigation.js';
 export * from './overlays.js';
+export * from './select.js';
+export * from './feedback.js';
 export * from './form-controls.js';
+export * from './range-slider.js';
