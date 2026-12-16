@@ -11,6 +11,7 @@ import {
   List,
   MenuSquare,
   AppWindow,
+  Columns2,
   Trash2,
   MessageSquare,
   PanelRight,
@@ -66,10 +67,13 @@ import {
   ThemeToggle,
   useMinaTheme,
   type MenuAction,
+  type NavigationSection,
   type Surface,
 } from '@eacsu/mina-ui';
 import { Mark, ThemeSample } from './identity';
 import { DrawerDemo, SelectDemo, ToastDemo, TooltipDemo, LoadingDemo } from './overlay-examples';
+import { LargeDialogDemo } from './large-dialog';
+import { ContentDemo } from './content-demo';
 import { ResourceDemo } from './resource-demo';
 
 const entries = [
@@ -85,7 +89,7 @@ const entries = [
     group: '导航',
     title: '全局顶栏',
     icon: PanelTop,
-    desc: '品牌、页面导航与主题入口共享画布底色。缩窄窗口，导航会收进菜单。',
+    desc: '在页面顶栏移动鼠标，观察分组切换时面板下沿的升降。下方示例展示自定义导航，缩窄窗口可切换为菜单。',
   },
   {
     slug: 'tabs',
@@ -93,7 +97,7 @@ const entries = [
     title: '横向标签',
     keywords: 'Tabs TabNav ViewSwitcher 视图切换 路由导航',
     icon: AlignHorizontalJustifyStart,
-    desc: '短下划线标记当前视图。聚焦标签后，可以用左右方向键切换。',
+    desc: '用下划线或文字颜色标记当前视图。聚焦标签后，可以用左右方向键切换。',
   },
   {
     slug: 'menus',
@@ -111,6 +115,11 @@ const entries = [
     slug: 'dialog', group: '浮层', title: '对话框', icon: AppWindow,
     keywords: 'Dialog 模态 弹窗',
     desc: '编辑样本名称，或在对话框中展开命名提示。按 Esc 只关闭最上层。',
+  },
+  {
+    slug: 'large-dialog', group: '浮层', title: '大型对话框', icon: Columns2,
+    keywords: 'DialogSplit 双栏 参数编辑 全屏 搜索 资源详情',
+    desc: '试着在预览旁调整录音参数。宽屏时两栏分别滚动，窄屏时上下排列，操作按钮始终可见。',
   },
   {
     slug: 'confirm', group: '浮层', title: '确认对话框', icon: Trash2,
@@ -152,6 +161,14 @@ const entries = [
     desc: '观察普通分组、带边界的独立对象与可操作卡片的差别。',
   },
   {
+    slug: 'content-list',
+    group: '内容',
+    title: '内容列表',
+    keywords: 'ContentList ContentListItem 文章 资源 索引',
+    icon: List,
+    desc: '按分类浏览采集档案。悬停时留意行底线，点击标题或整行查看详情。',
+  },
+  {
     slug: 'resources',
     group: '内容',
     title: '资源卡片',
@@ -175,15 +192,60 @@ const entries = [
   },
 ];
 export const defaultEntry = entries[0].slug;
+
+export function catalogSections(current?: string): NavigationSection[] {
+  function group(label: string, slugs: string[], prominent = false) {
+    const links = slugs.map(slug => {
+      const entry = entries.find(item => item.slug === slug)!;
+      return { label: entry.title, href: '#components/' + slug, current: slug === current };
+    });
+    return { label, prominent, links };
+  }
+  return [
+    { id: 'basics', label: '基础与导航', groups: [
+      group('导航', ['topbar', 'tabs'], true),
+      group('设计基础', ['themes']),
+    ] },
+    { id: 'overlays', label: '浮层与反馈', groups: [
+      group('对话框与面板', ['dialog', 'large-dialog', 'confirm', 'drawer', 'inspector'], true),
+      group('菜单与选择', ['menus', 'popover', 'select']),
+      group('状态反馈', ['toast', 'tooltip', 'loading']),
+    ] },
+    { id: 'content', label: '内容与表单', groups: [
+      group('内容展示', ['content-list', 'cards', 'resources'], true),
+      group('表单与工具', ['controls', 'scroll']),
+    ] },
+  ];
+}
+
 const snippets: Record<string, string> = {
+  'content-list': `<ContentList aria-label="采集档案">
+  <ContentListItem category="录音" meta={<time dateTime="2026-12-11">2026年12月11日</time>}
+    title="入冬后的清晨港口" description="第一班渡轮靠岸时的汽笛。" onClick={openDetail} />
+  <ContentListItem category="手记" title="采样窗口与模拟增益" href="/notes/sampling" />
+</ContentList>`,
   themes: '<ThemeProvider storageKey="mina-ui:theme">\n  <App />\n</ThemeProvider>',
-  topbar:
-    '<TopBar sticky brand="Mina UI"\n  links={[{ label: "组件", href: "#components", current: true }]} />',
-  tabs: '<Tabs label="对象视图" items={[\n  { value: "overview", label: "概览", content: <Overview /> },\n  { value: "files", label: "文件", content: <Files /> }\n]} />\n\n<TabNav label="档案页面" value={route} items={[\n  { value: "files", label: "文件", href: "/files", badge: <small>12</small> }\n]} />\n\n<ViewSwitcher label="录音范围" items={scopes} value={scope} onValueChange={setScope} />',
+  topbar: `<TopBar sticky brand="Mina UI"
+  sections={[{
+    id: "components", label: "组件", groups: [
+      { label: "导航", prominent: true, links: [
+        { label: "全局顶栏", href: "#components/topbar", current: true },
+        { label: "横向标签", href: "#components/tabs" }
+      ] },
+      { label: "内容", links: [{ label: "内容列表", href: "#components/content-list" }] }
+    ]
+  }]}
+  links={[{ label: "工作台示例", href: "#workbench" }]} />`,
+  tabs: '<Tabs label="对象视图" items={[\n  { value: "overview", label: "概览", content: <Overview /> },\n  { value: "files", label: "文件", content: <Files /> }\n]} />\n\n<TabNav label="档案页面" value={route} items={[\n  { value: "files", label: "文件", href: "/files", badge: <small>12</small> }\n]} />\n\n<ViewSwitcher variant="text" label="录音范围" items={scopes} value={scope} onValueChange={setScope} />',
   menus:
     '<ContextMenu label="对象操作" trigger={<button>样本记录</button>} items={actions} />\n<Dropdown label="对象操作" trigger={<Button>更多</Button>} items={actions} />',
   popover: '<Popover label="显示选项" trigger={<Button>显示选项</Button>}>\n  <label><Checkbox checked={showId} onChange={e => setShowId(e.target.checked)} />显示标识</label>\n</Popover>',
   dialog: '<Dialog title="编辑样本" open={open} onOpenChange={setOpen}\n  footer={<Button onClick={save}>保存</Button>}>\n  <TextField label="样本名称" value={name} onChange={e => setName(e.target.value)} />\n</Dialog>',
+  'large-dialog': `<Dialog title="采样设置" size="xl" open={open} onOpenChange={setOpen}
+  footer={<Button variant="primary" onClick={apply}>应用</Button>}>
+  <DialogSplit primaryLabel="录音预览" secondaryLabel="参数设置"
+    primary={<Preview />} secondary={<Settings />} />
+</Dialog>`,
   confirm: '<ConfirmDialog title="删除样本？" description="删除后无法恢复。"\n  open={open} onOpenChange={setOpen} tone="danger"\n  confirmLabel="删除样本" onConfirm={removeSample} />',
   drawer: '<Drawer title="采集设置" side="right" open={open} onOpenChange={setOpen}\n  footer={<Button onClick={apply}>应用</Button>}>\n  <Settings />\n</Drawer>',
   select: '<Select label="录音来源" name="source" value={source} onValueChange={setSource}\n  options={[{ value: "field", label: "现场录音" }, { value: "studio", label: "录音室" }]} />',
@@ -326,6 +388,8 @@ function watchTabLink(sync: () => void) {
   return () => window.removeEventListener('hashchange', sync);
 }
 function TabDemo() {
+  const [textOnly, setTextOnly] = useState(false);
+  const variant = textOnly ? 'text' : 'underline';
   const route = useSyncExternalStore(watchTabLink, () => location.hash.split('/')[2] || 'files');
   const [scope, setScope] = useState('all');
   const records = [
@@ -337,7 +401,11 @@ function TabDemo() {
   ];
   return (
     <>
-      <Tabs keepMounted
+      <label className="choice-label">
+        <Checkbox checked={textOnly} onChange={event => setTextOnly(event.target.checked)} />
+        仅用文字颜色标记选中项
+      </label>
+      <Tabs keepMounted variant={variant}
         label="对象视图"
         items={[
           {
@@ -358,10 +426,10 @@ function TabDemo() {
         ]}
       />
       <h2>跨页导航</h2>
-      <TabNav label="档案页面" value={route} items={records.map(item => ({ ...item, href: '#components/tabs/' + item.value }))} />
+      <TabNav variant={variant} label="档案页面" value={route} items={records.map(item => ({ ...item, href: '#components/tabs/' + item.value }))} />
       <p>当前页面 · {records.find(item => item.value === route)?.label}</p>
       <h2>视图切换</h2>
-      <ViewSwitcher label="录音范围" value={scope} onValueChange={setScope} items={[
+      <ViewSwitcher variant={variant} label="录音范围" value={scope} onValueChange={setScope} items={[
         { value: 'all', label: '全部录音' }, { value: 'mine', label: '我管理的' },
         { value: 'shared', label: '与我共享', disabled: true },
       ]} />
@@ -711,10 +779,12 @@ function ScrollDemo() {
 }
 const demos = {
   themes: ThemeDemo,
+  'content-list': ContentDemo,
   topbar: HeaderDemo,
   tabs: TabDemo,
   menus: MenuDemo,
   dialog: DialogDemo,
+  'large-dialog': LargeDialogDemo,
   confirm: ConfirmDemo,
   popover: PopoverDemo,
   drawer: DrawerDemo,
@@ -771,7 +841,7 @@ export function Catalog({ slug }: { slug: string }) {
     (e.title + e.group + (e.keywords ?? '')).toLowerCase().includes(search.trim().toLowerCase()),
   );
   return (
-    <div className={entry.slug === 'resources' ? 'catalog catalog-wide' : 'catalog'}>
+    <div className={['resources', 'content-list'].includes(entry.slug) ? 'catalog catalog-wide' : 'catalog'}>
       <aside className="catalog-side">
         <h2>组件目录</h2>
         <SearchInput
@@ -818,7 +888,7 @@ export function Catalog({ slug }: { slug: string }) {
         <article key={entry.slug}>
           <h1>{entry.title}</h1>
           <p className="intro">{entry.desc}</p>
-          {entry.slug === 'themes' || entry.slug === 'resources' ? (
+          {entry.slug === 'themes' || ['resources', 'content-list'].includes(entry.slug) ? (
             <Demo />
           ) : (
             <>

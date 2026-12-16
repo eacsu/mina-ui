@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ThemeProvider, ToastProvider, TopBar } from '@eacsu/mina-ui';
 import '@eacsu/mina-ui/styles.css';
 import { Mark } from './identity';
-import { Catalog, defaultEntry } from './catalog';
+import { Catalog, catalogSections, defaultEntry } from './catalog';
 import { Workbench } from './workbench';
 import './showcase.css';
 
@@ -26,6 +26,7 @@ const watchRoute = (fn: () => void) => {
 function App() {
   const hash = useSyncExternalStore(watchRoute, () => window.location.hash);
   const workspace = hash === '#workbench';
+  const slug = hash.split('/')[1] ?? defaultEntry;
   return (
     <ThemeProvider storageKey="mina-ui:theme" className="showcase">
       <TopBar
@@ -36,15 +37,13 @@ function App() {
             Mina UI
           </a>
         }
-        links={[
-          { label: '组件', href: '#components/themes', current: !workspace },
-          { label: '工作台示例', href: '#workbench', current: workspace },
-        ]}
+        sections={catalogSections(workspace ? undefined : slug)}
+        links={[{ label: '工作台示例', href: '#workbench', current: workspace }]}
       />
       {workspace ? (
         <ToastProvider><Workbench /></ToastProvider>
       ) : (
-        <Catalog slug={hash.split('/')[1] ?? defaultEntry} />
+        <Catalog slug={slug} />
       )}
     </ThemeProvider>
   );

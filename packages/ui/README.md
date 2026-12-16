@@ -35,6 +35,8 @@ export function App() {
 
 ## 双滑块范围选择器
 
+`RangeSlider` 和 `Slider` 共用主题配色、2 像素轨道和直径 12 像素的空心圆环。单滑块标出起点到当前值的范围，双滑块标出两个端点之间的范围。
+
 ```tsx
 import { RangeSlider } from '@eacsu/mina-ui'
 
@@ -59,6 +61,26 @@ export function DurationFilter() {
 - `label` 为两端提供读屏名称。`min`、`max` 和 `step` 默认为 0、100 和 1。设定正步长，`disabled` 禁用整个区间。
 - `defaultValue` 设置初始范围，省略时选中全部，支持表单重置。受控模式使用 `value` 和 `onValueChange`，值类型为 `RangeValue`，即只读二元组 `[下限, 上限]`。
 - `formatValue` 同时格式化两端文字和读屏提示。设置 `name` 后，`FormData.getAll(name)` 按上下限顺序返回原始数值字符串。展厅的模型示例使用 0 到 1000 的刻度，由应用换算为实际参数量。
+
+## 内容列表
+
+用 `ContentList` 和 `ContentListItem` 展示文章、版本记录或采集档案。列表容器宽度小于 640 像素时，分类和日期移到标题上方。悬停和键盘聚焦时，底线变色，行高保持不变。
+
+```tsx
+<ContentList aria-label="采集档案">
+  <ContentListItem category="录音" meta={<time dateTime="2026-12-11">2026年12月11日</time>}
+    title="清晨港口" description="第一班渡轮靠岸时的汽笛。"
+    onClick={openDetail} actions={<Button onClick={save}>收藏</Button>} />
+  <ContentListItem category="手记" title="采样参数" href="/notes/sampling" />
+  <ContentListItem title="归档记录" description="内容只读。" />
+</ContentList>
+```
+
+`title` 必填。使用 `href` 创建整行链接，可加 `external` 在新窗口打开。使用 `onClick` 执行操作。两者互斥，省略时为只读行。将额外操作放在 `actions`，避免嵌套可点击元素。
+
+## 滚动条
+
+`ThemeProvider` 自身、内部滚动区域和所属浮层使用透明轨道。苍渊的默认色与悬停色为 `#3A5268`、`#607D99`，白垣为 `#C7CDC8`、`#637774`。Chromium 与 WebKit 使用 6 像素滚动条。窄侧栏可设置 `--mi-scroll-radius: 2px`，默认圆角为 6 像素。Firefox 采用原生细滚动条并在悬停滚动区域时换色。强制颜色模式交由操作系统绘制。
 
 ## 卡片与资源目录
 
@@ -144,16 +166,17 @@ export function Recording({ save }: { save: () => void }) {
 | --- | --- |
 | `Dropdown`、`ContextMenu` | 传 `label`、可接收 ref 的 `trigger` 和 `items`。可用 `header` 显示账户信息，通过条目的 `groupLabel`、`separatorBefore` 和 `tone="danger"` 组织操作。 |
 | `Popover` | 用 `label` 标明用途，内容放在 `children`。支持 `open` 与 `onOpenChange` 受控使用，或用 `defaultOpen` 设置初始状态。`side` 和 `align` 决定优先位置，空间不足时自动避让。 |
-| `Dialog` | 传 `open`、`onOpenChange`、`title` 和内容。`description` 提供说明，`footer` 放操作。`size` 的 sm、md、lg 对应 420、560、720 像素。用 `busy` 暂停交互，或用 `dismissible={false}` 禁止用户关闭。 |
+| `Dialog` | 传 `open`、`onOpenChange`、`title` 和内容。`description` 提供说明，`footer` 放操作。`size` 的 sm、md、lg、xl 对应 420、560、720、1120 像素，fullscreen 占满视口。用 `busy` 暂停交互，或用 `dismissible={false}` 禁止用户关闭。 |
+| `DialogSplit` | 在对话框正文中组合两个有名称的区域。宽屏时两栏分别滚动，窄屏时上下排列，共用正文滚动区。 |
 | `ConfirmDialog` | 必填标题、说明和 `onConfirm`，用 `open` 与 `onOpenChange` 控制开关。默认聚焦取消，遮罩不能关闭。异步操作成功后请求关闭，失败会保留面板并展示错误，请抛出适合用户阅读的错误信息。 |
 | `Inspector` | 适用于持续查看或调整对象属性。实底为默认值，玻璃表面保持原有的 14 像素模糊。 |
-| `Drawer` | 用于有明确完成或取消操作的模态面板。沿用 `Dialog` 的属性。`side` 可选 `right`、`left`、`bottom`，默认从右侧打开。侧边默认 `sm`，底部占满可用宽度。 |
+| `Drawer` | 用于有明确完成或取消操作的模态面板。共享标题、说明、操作区和关闭行为，尺寸可选 `sm`、`md` 或 `lg`。`side` 可选 `right`、`left`、`bottom`，默认从右侧打开。侧边默认 `sm`，底部占满可用宽度。 |
 | `Select` | 用于表单单选。提供 `label` 或通过 `Field` 关联标签。`options` 每项包含唯一的非空字符串 `value`、`label` 和可选的 `disabled`。支持 `name`、`required`、`defaultValue`、受控的 `value` 与 `onValueChange`，传空字符串可清空。 |
 | `Tooltip` | `content` 为简短说明。`trigger` 需转发事件、属性和 ref，图标按钮仍要提供可访问名称。默认在上方展示，支持 `side` 和 `delayDuration`。键盘聚焦时直接显示，悬停默认等待 350 毫秒。 |
 | `Loading` | 只传 `label` 时显示行内状态。传入子元素时，`active` 控制遮罩和区域的 `inert`、`aria-busy`，默认为开启。将取消按钮放在区域外。 |
 | `ToastProvider`、`useToast`、`Toast` | 在主题内挂载提供器。在后代组件中调用 `useToast()` 获取发送函数，或用 `Toast` 的 `open` 和 `onOpenChange` 自行控制单条消息。 |
 
-菜单、选择列表和气泡默认使用 75% 底色与 24 像素模糊，可显式指定 `surface="solid"`。浏览器不支持模糊时使用实底。对话框和抽屉支持 `returnFocusTo`，适用于从会消失的菜单项打开的场景。
+菜单、选择列表和气泡默认使用无描边的毛玻璃表面，底色不透明度为 80%，模糊半径为 24 像素。需要带描边的实底时指定 `surface="solid"`。强制颜色模式或浏览器不支持模糊时自动回退至带描边的实底。对话框和抽屉支持 `returnFocusTo`，适用于从会消失的菜单项打开的场景。
 
 ```tsx
 <ConfirmDialog
@@ -166,6 +189,33 @@ export function Recording({ save }: { save: () => void }) {
   onConfirm={async () => { await removeEntry(id) }}
 />
 ```
+
+### 大型对话框与双栏正文
+
+编辑时需要同时查看预览和参数，可以在 `Dialog` 中直接放入 `DialogSplit`。将草稿保存在宿主组件里，取消时丢弃，应用后再保存。
+
+```tsx
+import { Button, Dialog, DialogSplit } from '@eacsu/mina-ui'
+
+<Dialog title="采样设置" size="xl" open={open} onOpenChange={setOpen}
+  footer={<>
+    <Button onClick={() => setOpen(false)}>取消</Button>
+    <Button variant="primary" onClick={apply}>应用</Button>
+  </>}>
+  <DialogSplit
+    primaryLabel="录音预览" primary={<Preview />}
+    secondaryLabel="采样参数" secondary={<Settings />}
+    ratio="3:2"
+  />
+</Dialog>
+```
+
+- **尺寸**　`size` 默认是 `md`。非全屏时，`width` 和 `height` 可以用像素数值或 CSS 长度覆盖预设尺寸，例如 `width="90vw" height={600}`。视口每侧至少留 16 像素。`xl` 预设高度为 760 像素。
+- **滚动**　指定 `height` 或使用 `xl`、`fullscreen` 时默认采用 `scroll="body"`，固定标题、说明和底部操作，仅滚动正文。其他情况默认使用 `scroll="dialog"`，整个弹窗一起滚动。可显式指定任一模式。
+- **标签页**　内容长短差异大时，给对话框预设高度，将 `Tabs` 作为正文唯一的直接子组件。正文滚动模式下，标签栏固定，当前页的内容独立滚动。展厅的资源详情采用 `width={960} height={600} mobileFullscreen`，切换概览和版本记录时对话框保持原位。
+- **全屏**　`size="fullscreen"` 始终铺满视口。`xl` 默认在视口宽度不超过 767 像素时全屏，可以用 `mobileFullscreen={false}` 保留边距。其他尺寸可以显式启用 `mobileFullscreen`。
+- **分栏**　`primary` 和 `secondary` 接收 React 内容，`primaryLabel` 与 `secondaryLabel` 分别标注两个滚动区域。`ratio` 可选 `1:1`、`3:2`（默认）或 `2:1`。正文可用宽度低于 800 像素时，主区域在上、辅助区域在下。布局切换不会重新挂载内容。
+- **焦点**　把触发按钮、对话框和其中的选择器放在同一主题下。按 Esc 可先关闭内层浮层，再关闭对话框。通过菜单打开时，使用 `returnFocusTo` 指向关闭后仍然存在的按钮。
 
 ### 抽屉中的表单与反馈
 
@@ -208,6 +258,28 @@ function SourceEditor() {
 
 ## 横向标签与导航
 
+### 分组顶栏
+
+```tsx
+<TopBar sticky brand="Mina"
+  sections={[{
+    id: 'library', label: '资源', groups: [
+      { label: '浏览', prominent: true, links: [{ label: '全部录音', href: '/clips', current: true }] },
+      { label: '参考', links: [{ label: '使用手册', href: '/help', external: true }] },
+    ],
+  }]}
+  links={[{ label: '工作台', href: '/app' }]}
+/>
+```
+
+`sections` 按顺序生成栏目，使用稳定的 `id`。每个栏目包含若干链接组，`prominent` 放大主要链接，`current` 标记当前页面，`external` 在新窗口打开。`links` 作为直达入口排在栏目后面。`navigation` 和 `mobileNavigation` 仍可分别替换桌面和移动导航。
+
+分组顶栏在容器宽度不足 960 像素时切换为分级菜单。桌面端悬停 80 毫秒打开，离开 140 毫秒后关闭，切换栏目时面板下沿在 200 毫秒内过渡。左右方向键切换栏目，向下键进入第一条链接，Esc 收回面板。减少动态效果模式直接切换。仅使用普通链接时保留原有的 600 像素断点和紧凑菜单。
+
+### 选中样式
+
+三种控件都接受 `variant="underline"`（默认）或 `variant="text"`。纯文字模式通过文字颜色过渡标记当前项，键盘焦点轮廓仍然可见。
+
 同一页面的面板用 `Tabs`。默认卸载非活动内容。需要保留表单草稿时传入 `keepMounted`，隐藏面板中的订阅仍会运行。跨页面跳转用 `TabNav`，由当前路由决定 `value`。筛选或切换已存在的视图用 `ViewSwitcher`，由页面持有状态。
 
 ```tsx
@@ -221,7 +293,7 @@ function SourceEditor() {
   { value: 'history', label: '历史', disabled: true },
   { value: 'settings', label: '设置', end: true, href: '/archive/settings' }
 ]} />
-<ViewSwitcher label="范围" value={scope} onValueChange={setScope} items={[
+<ViewSwitcher variant="text" label="范围" value={scope} onValueChange={setScope} items={[
   { value: 'all', label: '全部' }, { value: 'mine', label: '我管理的' }
 ]} />
 ```

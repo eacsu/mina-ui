@@ -34,7 +34,27 @@ test('拖动、轨道点击与重合后分离，选中区间随主题变化', as
   const [low, high] = await rail.getByRole('slider').all();
   await expect(rail).toHaveCSS('height', '2px');
   await expect(low).toHaveCSS('width', '12px');
-  await expect(fill).toHaveCSS('background-color', 'rgb(180, 210, 233)');
+  const slider = page.getByRole('slider', { name: '模拟增益' });
+  const checkTheme = async (selected: string, track: string, surface: string) => {
+    for (const property of ['--mi-slider-fill', '--mi-slider-track-color', '--mi-slider-thumb-border']) {
+      const value = await slider.evaluate((el, key) => getComputedStyle(el).getPropertyValue(key), property);
+      await expect(rail).toHaveCSS(property, value);
+    }
+    await expect(fill).toHaveCSS('background-color', selected);
+    const line = await rail.evaluate(el => {
+      const style = getComputedStyle(el, '::before');
+      return { color: style.backgroundColor, width: parseFloat(style.width) };
+    });
+    expect(line.color).toBe(track);
+    expect(line.width).toBeCloseTo((await page.locator('.mi-range-hit').boundingBox())!.width, 1);
+    for (const thumb of [low, high]) {
+      await expect(thumb).toHaveCSS('border', '1px solid ' + selected);
+      await expect(thumb).toHaveCSS('background-color', surface);
+    }
+  };
+  await expect(slider).toHaveCSS('--mi-slider-track-size', '2px');
+  await expect(slider).toHaveCSS('--mi-slider-thumb-size', '12px');
+  await checkTheme('rgb(96, 125, 153)', 'rgb(39, 55, 70)', 'rgb(17, 24, 32)');
   const { x, y, width } = (await rail.boundingBox())!;
   async function drag(from: number, to: number) {
     await page.mouse.move(x + width * from, y + 1);
@@ -58,7 +78,7 @@ test('拖动、轨道点击与重合后分离，选中区间随主题变化', as
   await page.mouse.click(x, y + 1);
   await expect(low).toHaveValue('0');
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(fill).toHaveCSS('background-color', 'rgb(93, 112, 108)');
+  await checkTheme('rgb(99, 119, 116)', 'rgb(175, 194, 188)', 'rgb(252, 251, 248)');
 });
 
 test('触摸拖动时两个手柄可独立调节', async ({ browser, baseURL }) => {

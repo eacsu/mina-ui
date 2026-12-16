@@ -11,11 +11,13 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-打开 [本地展厅](http://localhost:5173)。从「组件」浏览各组件的可操作示例和用法，从「工作台示例」体验搜索、类型筛选、卡片与列表切换、收藏和详情检查器。手机端从顶栏菜单进入。
+打开 [本地展厅](http://localhost:5173)。从顶栏的「基础与导航」「浮层与反馈」「内容与表单」或左侧目录浏览各组件的可操作示例和用法，从「工作台示例」体验搜索、类型筛选、卡片与列表切换、收藏和详情检查器。手机端从顶栏菜单进入。
 
 ## 横向标签与导航
 
-打开[横向标签](http://localhost:5173/#components/tabs)体验 Tabs、TabNav 和 ViewSwitcher。方向键切换面板，页面链接支持新窗口打开，视图开关保留页面状态。详见[导航用法](./packages/ui/README.md#横向标签与导航)。
+在[全局顶栏](http://localhost:5173/#components/topbar)页面将指针依次移到三个栏目上，观察同一面板的下沿随内容高度升降。页面和背景虚化保持连续。用左右方向键切换栏目，按下方向键进入链接。手机端点击菜单进入分组，按返回或 Esc 逐层退出。
+
+打开[横向标签](http://localhost:5173/#components/tabs)体验 Tabs、TabNav 和 ViewSwitcher。勾选「仅用文字颜色标记选中项」切换到纯文字样式。方向键切换面板，页面链接支持新窗口打开，视图开关保留页面状态。详见[导航用法](./packages/ui/README.md#横向标签与导航)。
 
 ## 双滑块范围选择器
 
@@ -23,6 +25,7 @@ pnpm dev
 
 ## 卡片与资源目录
 
+- 打开[内容列表](http://localhost:5173/#components/content-list)，对比普通行与悬停行的底线。按分类浏览、收藏、筛选和排序，切换列表和卡片后保留浏览状态。
 - 在[卡片与列表](http://localhost:5173/#components/cards)对比普通分组、原有描边卡片和扁平卡片，勾选「模拟头像加载失败」验证首字符回退。
 - 在[资源卡片](http://localhost:5173/#components/resources)调整目录宽度、列数和间距，查看模型、数据集、合集和个人资源的不同排列。切换顶栏主题可检查白垣和苍渊两套配色。
 - 在[工作台示例](http://localhost:5173/#workbench)切换到「卡片视图」，通过卡片、右键或更多菜单查看详情与收藏。按 Esc 关闭检查器后，焦点回到原资源。若资源已移出当前收藏列表，焦点回到搜索框。
@@ -60,7 +63,7 @@ pnpm pack:ui
 在另一个已有 React 19 和 React DOM 19 的项目中引用生成的文件：
 
 ```bash
-pnpm add /workspace/libs/mina-ui/artifacts/eacsu-mina-ui-0.2.0.tgz
+pnpm add /workspace/libs/mina-ui/artifacts/eacsu-mina-ui-0.3.0.tgz
 ```
 
 在同一个 pnpm workspace 中开发时可用 `"@eacsu/mina-ui": "workspace:*"`。
@@ -79,10 +82,14 @@ export function App() {
 }
 ```
 
+## 滚动区域
+
+打开[滚动示例](http://localhost:5173/#components/scroll)，检查页面、目录和表格的滚动条。Chromium 和 WebKit 采用 6 像素宽度，Firefox 采用系统细滚动条。运行 `pnpm test scrollbars.spec.ts` 可验证 Chromium 实际绘制的颜色。
+
 ## 组合约定
 
 - `ThemeProvider` 将主题、滚动条和弹层样式限定在容器内。偏好为 `system`、`vallum` 或 `abyssus`，默认跟随系统。`storageKey` 可按工作区记住偏好。宿主通过 `preference` 和 `onPreferenceChange` 受控管理，或用 `defaultPreference` 指定初始默认值。`useMinaTheme()` 返回偏好、解析后的 `theme`、手动切换基准 `manualTheme` 和 `setPreference`。每个主题容器拥有独立的弹层挂载点。
-- `TopBar` 接受品牌、链接、搜索和业务动作，自带窄屏导航与主题控件。可通过 `navigation`、`mobileNavigation` 和 `themeControl` 分别替换对应区域，传入 `null` 可隐藏。空链接不会生成默认导航。顶栏跟随画布底色，吸顶时仍保持连续。`Tabs` 负责页内视图，提供键盘切换和选中项短下划线。
+- `TopBar` 接受品牌、链接、搜索和业务动作，自带窄屏导航与主题控件。可通过 `navigation`、`mobileNavigation` 和 `themeControl` 分别替换对应区域，传入 `null` 可隐藏。未提供分组、链接和自定义导航时不会生成默认导航。顶栏跟随画布底色，吸顶时仍保持连续。`Tabs` 负责页内视图，支持键盘切换和下划线、纯文字两种样式。
 - 顶栏主题按钮左键切换明暗，右键开关跟随系统。跟随系统时，右键恢复原先的手动主题，左键选择原先手动主题的另一种。键盘可用 `Shift+F10` 开关跟随系统。
 - `ContextMenu` 与 `Dropdown` 可共用一组 `MenuAction`。为每项提供稳定的 `id`，启用项提供 `href` 或 `onSelect`。在选择事件中调用 `event.preventDefault()` 可保持菜单打开。触发元素需要接收原生事件和 ref。始终为右键操作提供一个键盘与触屏可用的「更多」入口。
 - `Inspector` 通过 `open`、`onOpenChange` 控制，支持 Esc 和焦点归还。`closeLabel` 设置关闭按钮的名称，`description` 渲染简短说明并关联到对话框。导入等操作期间可用 `dismissible={false}` 暂停用户关闭。动态切换对象或从菜单打开时可传入 `returnFocusTo`。`surface="glass"` 开启半透明虚化，默认表面为实底。
@@ -105,7 +112,13 @@ export function App() {
 
 - 在[菜单与右键](http://localhost:5173/#components/menus)用方向键选项，检查分组和禁用项。在[气泡面板](http://localhost:5173/#components/popover)切换实底与半透明表面。
 - 打开[对话框](http://localhost:5173/#components/dialog)内的命名提示，按一次 Esc 收起提示，再按一次关闭对话框。焦点应回到编辑按钮。
-- 在[确认对话框](http://localhost:5173/#components/confirm)勾选模拟首次提交失败，核对忙碌、错误、重试和恢复示例。
+- 打开[大型对话框](http://localhost:5173/#components/large-dialog)，在「全局搜索」选择录音，再用「双栏参数编辑」调整增益和截取范围。试着分别滚动左右栏，缩窄窗口后确认两栏上下排列且保留草稿。也可以直接打开「全屏工作区」。预览使用模拟波形，参数只在当前页面生效。详见[大型对话框与双栏正文](packages/ui/README.md#大型对话框与双栏正文)。
+- 在「双栏参数编辑」中对比两种滑块的轨道和圆环。让两个端点重合，再拉开，检查校验提示出现和消失时下方控件的位置。打开「资源详情」切换概览和版本记录，确认桌面端高度保持 600 像素，窗口较矮时自动缩小，手机端全屏。滚动到最后一条记录时，标签和完成按钮仍应可见。
+- 在[确认对话框](http://localhost:5173/#components/confirm)勾选模拟首次提交失败，核对提交、报错、重试期间对话框与两个按钮的位置。组件为错误预留一行，长消息可换行展开。
 - 在[抽屉](http://localhost:5173/#components/drawer)中切换左侧、右侧和底部入口。展开[下拉选择器](http://localhost:5173/#components/select)，确认方向键会跳过禁用项，按 Esc 逐层关闭。
 - 在[消息提示](http://localhost:5173/#components/toast)连续发送四条通知，关闭一条检查补位。用 Tab 查看[工具提示](http://localhost:5173/#components/tooltip)，在[加载状态](http://localhost:5173/#components/loading)刷新或取消加载。
-- 在[工作台示例](http://localhost:5173/#workbench)选择资源的“更多操作 → 编辑属性”，更改类型和说明并保存，再点击资源查看结果。修改、重命名和移除都只影响本页内存，刷新后恢复原始示例。完整属性见[组件包说明](packages/ui/README.md#菜单与浮层)。
+- 在[工作台示例](http://localhost:5173/#workbench)通过“更多操作 → 完整资源详情”浏览概览和版本记录。选择“更多操作 → 编辑属性”，更改类型和说明并保存，再点击资源查看结果。修改、重命名和移除都只影响本页内存，刷新后恢复原始示例。完整属性见[组件包说明](packages/ui/README.md#菜单与浮层)。
+
+### 待接入验证
+
+Mina Charts 实验比较看板的「面板设置」仍随标签内容改变高度。桌面端同一窗口下，「数据」「分组」「显示」「表达式」四页实测分别为 810、486、675、589 像素。接入新版 `Dialog` 时按编辑场景预设高度，检查切换四页时预览、标签和操作按钮是否保持原位，长表单能否独立滚动。

@@ -29,13 +29,22 @@ test('确认框拦截遮罩与重复提交，失败后可以重试', async ({ pa
   await page.getByRole('button', { name: '删除样本' }).click();
   const dialog = page.getByRole('alertdialog');
   await expect(dialog.getByRole('button', { name: '取消' })).toBeFocused();
+  const positions = () => dialog.evaluate(el => [el, ...el.querySelectorAll('button')].map(node =>
+    node.getBoundingClientRect().toJSON()));
+  const initial = await positions();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
   await page.mouse.click(4, 4);
   const submit = dialog.getByRole('button', { name: '删除样本' });
   await submit.click();
   await page.keyboard.press('Escape');
   await expect(dialog.getByRole('button', { name: '处理中…' })).toBeDisabled();
+  expect(await positions()).toEqual(initial);
   await expect(dialog.getByRole('alert')).toContainText('提交失败');
+  expect(await positions()).toEqual(initial);
   await submit.click();
+  await expect(dialog.getByRole('button', { name: '处理中…' })).toBeDisabled();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  expect(await positions()).toEqual(initial);
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: '恢复示例' })).toBeFocused();
 });
@@ -48,6 +57,7 @@ test('气泡跟随主题，实底模式关闭模糊，点外部关闭', async ({
   await expect(panel).toHaveCSS('animation-name', 'none');
   await panel.getByRole('checkbox', { name: '使用实底' }).check();
   await expect(panel).toHaveCSS('backdrop-filter', 'none');
+  await expect(panel).toHaveCSS('border-width', '1px');
   await page.mouse.click(4, 4);
   await expect(panel).toHaveCount(0);
 });

@@ -33,6 +33,7 @@ test('选择器支持键盘、跳过禁用项、清空和实底', async ({ page 
   await expect(page.getByRole('combobox', { name: '采样率' })).toBeDisabled();
   await field.press('Enter');
   await expect(page.getByRole('listbox')).toHaveCSS('backdrop-filter', 'blur(24px)');
+  await expect(page.getByRole('listbox')).toHaveCSS('border-width', '0px');
   await expect(page.getByRole('option', { name: '历史归档' })).toBeDisabled();
   await expect(page.getByRole('option', { name: '现场录音' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
@@ -47,6 +48,7 @@ test('选择器支持键盘、跳过禁用项、清空和实底', async ({ page 
   await page.getByRole('checkbox', { name: '使用实底' }).check();
   await field.click();
   await expect(page.getByRole('listbox')).toHaveCSS('backdrop-filter', 'none');
+  await expect(page.getByRole('listbox')).toHaveCSS('border-width', '1px');
   await expect(page.getByRole('option', { selected: true })).toHaveText('远程访谈');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '清除选择' }).click();
@@ -68,7 +70,8 @@ test('应用抽屉里的选择，点击外部取消下一次修改', async ({ pa
   await trigger.click();
   await panel.getByRole('combobox').click();
   await page.getByRole('option', { name: '现场录音' }).click();
-  await page.mouse.click(4, 4);
+  await expect(panel.getByRole('combobox')).toBeFocused();
+  await page.locator('.mi-drawer-mask').click({ position: { x: 4, y: 4 } });
   await expect(trigger).toBeFocused();
   await trigger.click();
   await expect(panel.getByRole('combobox')).toHaveText('录音室');

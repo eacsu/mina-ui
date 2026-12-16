@@ -4,6 +4,7 @@ import {
   Box,
   Database,
   FileText,
+  Expand,
   LayoutGrid,
   List,
   MoreHorizontal,
@@ -40,6 +41,8 @@ import {
   Toolbar,
   type MenuAction,
 } from '@eacsu/mina-ui';
+
+import { ResourceDetailDialog } from './large-dialog';
 
 const resources = [
   {
@@ -98,6 +101,7 @@ export function Workbench() {
   const [type, setType] = useState('全部');
   const [cards, setCards] = useState(false);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [detail, setDetail] = useState<Resource>();
   const [selected, setSelected] = useState<Resource>();
   const [tab, setTab] = useState('all');
   const origin = useRef<HTMLElement | null>(null);
@@ -144,6 +148,10 @@ export function Workbench() {
   function actions(item: Resource): MenuAction[] {
     return [
       { id: 'details', label: '查看详情', icon: <PanelRight />, onSelect: () => inspect(item) },
+      { id: 'full-detail', label: '完整资源详情', icon: <Expand />, onSelect: () => {
+        origin.current = document.getElementById('resource-' + item.id);
+        setDetail(item);
+      } },
       {
         id: 'favorite',
         label: favorites.has(item.id) ? '取消收藏' : '收藏',
@@ -280,6 +288,7 @@ export function Workbench() {
           { value: 'saved', label: '已收藏', content: body },
         ]}
       />
+      <ResourceDetailDialog resource={detail} onClose={() => setDetail(undefined)} returnFocusTo={origin.current} />
       <Drawer open={!!draft} onOpenChange={next => { if (!next) setDraft(undefined); }}
         title="编辑属性" busy={saving}
         description={<span role="status">{saving ? '正在保存属性，请稍候。' : '更改仅保留在本页，刷新后恢复示例。'}</span>}

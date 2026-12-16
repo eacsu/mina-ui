@@ -1,18 +1,23 @@
 import * as Primitive from '@radix-ui/react-tabs';
 import { Menu } from 'lucide-react';
 import { cloneElement, useLayoutEffect, useRef, type ReactElement, type ReactNode } from 'react';
+import { DesktopSections, MobileSections, NavLink, type NavigationSection } from './section-navigation.js';
 import { Dropdown } from './overlays.js';
 import { ThemeToggle } from './theme.js';
 import { IconButton } from './primitives.js';
+
+export type { NavigationGroup, NavigationSection } from './section-navigation.js';
 
 export interface NavigationLink {
   label: string;
   href: string;
   current?: boolean;
+  external?: boolean;
 }
 export interface TopBarProps {
   brand: ReactNode;
   links?: NavigationLink[];
+  sections?: readonly NavigationSection[];
   navigation?: ReactNode;
   mobileNavigation?: ReactNode;
   themeControl?: ReactNode;
@@ -23,6 +28,7 @@ export interface TopBarProps {
 export function TopBar({
   brand,
   links = [],
+  sections = [],
   navigation,
   mobileNavigation,
   themeControl,
@@ -30,16 +36,19 @@ export function TopBar({
   actions,
   sticky = false,
 }: TopBarProps) {
-  const desktop = navigation === undefined && links.length ? (
+  const grouped = sections.length > 0;
+  const desktop = navigation === undefined && grouped ? (
+    <DesktopSections sections={sections} links={links} />
+  ) : navigation === undefined && links.length ? (
     <nav className="mi-topbar-links" aria-label="主导航">
       {links.map((link) => (
-        <a key={link.href} href={link.href} aria-current={link.current ? 'page' : undefined}>
-          {link.label}
-        </a>
+        <NavLink link={link} key={link.href} />
       ))}
     </nav>
   ) : navigation;
-  const mobile = mobileNavigation === undefined && links.length ? (
+  const mobile = mobileNavigation === undefined && grouped ? (
+    <MobileSections sections={sections} links={links} />
+  ) : mobileNavigation === undefined && links.length ? (
     <Dropdown
       label="页面导航"
       trigger={
@@ -53,7 +62,7 @@ export function TopBar({
   const theme = themeControl === undefined ? <ThemeToggle /> : themeControl;
 
   return (
-    <header className={'mi-topbar' + (sticky ? ' mi-sticky' : '')}>
+    <header data-grouped={grouped || undefined} className={'mi-topbar' + (sticky ? ' mi-sticky' : '')}>
       <div className="mi-topbar-inner">
         <div className="mi-brand">{brand}</div>
         {desktop != null && <div className="mi-desktop-nav">{desktop}</div>}
@@ -69,6 +78,8 @@ export function TopBar({
     </header>
   );
 }
+
+export type TabVariant = 'underline' | 'text';
 
 interface Choice {
   value: string;
@@ -113,6 +124,7 @@ export interface TabItem extends Choice {
   content: ReactNode;
 }
 export interface TabsProps {
+  variant?: TabVariant;
   label: string;
   items: TabItem[];
   value?: string;
@@ -121,9 +133,9 @@ export interface TabsProps {
   keepMounted?: boolean;
   actions?: ReactNode;
 }
-export function Tabs({ items, label, value, defaultValue, onValueChange, keepMounted, actions }: TabsProps) {
+export function Tabs({ variant = 'underline', items, label, value, defaultValue, onValueChange, keepMounted, actions }: TabsProps) {
   const list = (
-    <Primitive.List ref={useActiveItem()} aria-label={label} className="mi-tab-list">
+    <Primitive.List ref={useActiveItem()} data-variant={variant} aria-label={label} className="mi-tab-list">
       {items.map((item) => (
         <Primitive.Trigger
           key={item.value}
@@ -160,6 +172,7 @@ export type TabNavItem = Omit<Choice, 'disabled'> & { end?: boolean } & (
   | { disabled?: false; asChild: true; children: ReactElement; href?: never }
 );
 export interface TabNavProps {
+  variant?: TabVariant;
   label: string;
   value: string;
   items: TabNavItem[];
@@ -167,10 +180,10 @@ export interface TabNavProps {
   className?: string;
 }
 
-export function TabNav({ label, value, items, actions, className = '' }: TabNavProps) {
+export function TabNav({ variant = 'underline', label, value, items, actions, className = '' }: TabNavProps) {
   return (
     <nav aria-label={label} className={('mi-tab-row ' + className).trim()}>
-      <div ref={useActiveItem()} className="mi-tab-list">
+      <div ref={useActiveItem()} data-variant={variant} className="mi-tab-list">
         {items.map((item) => {
           const props = {
             key: item.value,
@@ -191,15 +204,16 @@ export function TabNav({ label, value, items, actions, className = '' }: TabNavP
 }
 
 export interface ViewSwitcherProps {
+  variant?: TabVariant;
   label: string;
   value: string;
   items: Choice[];
   onValueChange: (value: string) => void;
   className?: string;
 }
-export function ViewSwitcher({ label, items, value, onValueChange, className = '' }: ViewSwitcherProps) {
+export function ViewSwitcher({ variant = 'underline', label, items, value, onValueChange, className = '' }: ViewSwitcherProps) {
   return (
-    <div ref={useActiveItem()} role="group" aria-label={label} className={('mi-tab-list ' + className).trim()}>
+    <div ref={useActiveItem()} data-variant={variant} role="group" aria-label={label} className={('mi-tab-list ' + className).trim()}>
       {items.map((item) => (
         <button key={item.value} type="button" className="mi-tab-item" disabled={item.disabled}
           aria-pressed={value === item.value} onClick={() => onValueChange(item.value)}>

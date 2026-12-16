@@ -39,3 +39,22 @@ test('标签、页面链接和视图开关共用与文字等宽的直线', async
     return box.right <= n.getBoundingClientRect().right + 1 && box.left >= n.getBoundingClientRect().left - 1;
   })).toBe(true);
 });
+
+test('文字标签按状态改变颜色，保留键盘操作和当前项语义', async ({ page }) => {
+  await page.goto('/#components/tabs');
+  await page.getByRole('checkbox', { name: '仅用文字颜色标记选中项' }).check();
+  const rows = page.locator('main .mi-tab-list[data-variant=text]');
+  await expect(rows).toHaveCount(3);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const row of await rows.all()) {
+      const selected = row.locator(':is([aria-current=page],[aria-pressed=true],[aria-selected=true])');
+      await expect(selected).toHaveCSS('color', colorScheme === 'light' ? 'rgb(37, 42, 42)' : 'rgb(231, 238, 244)');
+      expect(await selected.locator('.mi-tab-label').evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
+    }
+  }
+  await page.getByRole('tab', { name: '概览' }).press('ArrowRight');
+  await expect(page.getByRole('tab', { name: '文件' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: '与我共享' })).toBeDisabled();
+});
