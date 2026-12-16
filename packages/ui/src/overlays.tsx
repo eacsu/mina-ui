@@ -5,15 +5,16 @@ import * as Pop from '@radix-ui/react-popover';
 import * as Modal from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { Fragment, useRef, useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { useThemePortal } from './theme.js';
-import { Button, IconButton } from './primitives.js';
+import { Button, IconButton, ScrollArea } from './primitives.js';
 
 export type Surface = 'solid' | 'glass';
 interface MenuItemOptions {
   id: string;
   label: string;
   current?: boolean;
+  external?: boolean;
   icon?: ReactNode;
   shortcut?: string;
   groupLabel?: string;
@@ -55,7 +56,8 @@ function MenuItems({ items, context = false }: { items: MenuAction[]; context?: 
             onSelect={disabled ? undefined : item.onSelect}
           >
             {item.href ? (
-              <a href={disabled ? undefined : item.href} aria-current={item.current ? 'page' : undefined}>
+              <a href={disabled ? undefined : item.href} aria-current={item.current ? 'page' : undefined}
+                target={item.external ? '_blank' : undefined} rel={item.external ? 'noopener noreferrer' : undefined}>
                 {content}
               </a>
             ) : (
@@ -263,15 +265,25 @@ function useFocusReturn(target?: HTMLElement | null) {
   };
 }
 
-export interface DialogProps extends ModalProps {
+interface PanelProps extends ModalProps {
   children: ReactNode;
   description?: ReactNode;
   footer?: ReactNode;
   closeLabel?: string;
-  size?: 'sm' | 'md' | 'lg';
   dismissible?: boolean;
 }
-export interface DrawerProps extends DialogProps {
+type PanelSize = 'sm' | 'md' | 'lg';
+
+export interface DialogProps extends PanelProps {
+  size?: PanelSize | 'xl' | 'fullscreen';
+  width?: CSSProperties['width'];
+  height?: CSSProperties['height'];
+  scroll?: 'body' | 'dialog';
+  mobileFullscreen?: boolean;
+}
+
+export interface DrawerProps extends PanelProps {
+  size?: PanelSize;
   side?: 'left' | 'right' | 'bottom';
 }
 
@@ -286,7 +298,9 @@ export function Dialog(props: DialogProps) {
 function DialogPanel({
   open, onOpenChange, title, description, children, footer, closeLabel = '关闭',
   size = 'md', dismissible = true, busy = false, returnFocusTo, side,
-}: DrawerProps) {
+  width, height, scroll, mobileFullscreen = size === 'xl',
+}: DialogProps & Pick<DrawerProps, 'side'>) {
+  const bodyScroll = scroll === 'body' || (!scroll && (height != null || size === 'xl' || size === 'fullscreen'));
   const portal = useThemePortal();
   const focus = useFocusReturn(returnFocusTo);
   const locked = busy || !dismissible;
@@ -297,6 +311,9 @@ function DialogPanel({
           <Modal.Overlay className={side ? 'mi-modal-mask mi-drawer-mask' : 'mi-modal-mask'} />
           <Modal.Content className={side ? 'mi-dialog mi-drawer' : 'mi-dialog'}
             data-size={size} data-side={side} aria-busy={busy}
+            data-scroll={side ? undefined : bodyScroll ? 'body' : 'dialog'}
+            data-mobile-fullscreen={mobileFullscreen || undefined}
+            style={{ width, height }}
             {...(!description ? { 'aria-describedby': undefined } : {})}
             {...focus}
             onEscapeKeyDown={(e) => { if (locked) e.preventDefault(); }}
@@ -314,6 +331,25 @@ function DialogPanel({
         </Modal.Portal>
       )}
     </Modal.Root>
+  );
+}
+
+export interface DialogSplitProps {
+  primary: ReactNode;
+  secondary: ReactNode;
+  primaryLabel: string;
+  secondaryLabel: string;
+  ratio?: '1:1' | '3:2' | '2:1';
+}
+
+export function DialogSplit({
+  primary, secondary, primaryLabel, secondaryLabel, ratio = '3:2',
+}: DialogSplitProps) {
+  return (
+    <div className="mi-dialog-split" data-ratio={ratio}>
+      <ScrollArea label={primaryLabel}>{primary}</ScrollArea>
+      <ScrollArea label={secondaryLabel}>{secondary}</ScrollArea>
+    </div>
   );
 }
 
@@ -363,11 +399,16 @@ export function ConfirmDialog({
             {...focus} onEscapeKeyDown={(e) => { if (locked) e.preventDefault(); }}>
             <Alert.Title>{title}</Alert.Title>
             <Alert.Description asChild><div className="mi-dialog-description">{description}</div></Alert.Description>
-            {error && <div role="alert" data-tone="danger">{error}</div>}
+            <div className="mi-confirm-feedback">
+              {error && <div role="alert" data-tone="danger">{error}</div>}
+            </div>
             <footer>
               <Alert.Cancel asChild><Button disabled={locked}>{cancelLabel}</Button></Alert.Cancel>
-              <Button variant={tone === 'danger' ? 'secondary' : 'primary'} data-tone={tone}
-                disabled={locked} onClick={submit}>{locked ? '处理中…' : confirmLabel}</Button>
+              <Button className="mi-confirm-submit" variant={tone === 'danger' ? 'secondary' : 'primary'}
+                data-tone={tone} disabled={locked} onClick={submit}>
+                <span aria-hidden={locked}>{confirmLabel}</span>
+                <span aria-hidden={!locked}>处理中…</span>
+              </Button>
             </footer>
           </Alert.Content>
         </Alert.Portal>

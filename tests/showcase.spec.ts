@@ -50,7 +50,7 @@ test('导航、资源筛选和两种菜单共享收藏状态', async ({ page }, 
   await page.goto('/');
   if (info.project.name === 'mobile') {
     await page.getByRole('button', { name: '打开导航' }).click();
-    await page.getByRole('menuitem', { name: '工作台示例' }).click();
+    await page.getByRole('link', { name: '工作台示例' }).click();
   } else await page.getByRole('link', { name: '工作台示例' }).click();
   await expect(page.getByRole('heading', { name: '资源目录' })).toBeVisible();
   const search = page.getByRole('searchbox', { name: '搜索资源' });
@@ -58,6 +58,7 @@ test('导航、资源筛选和两种菜单共享收藏状态', async ({ page }, 
   const resource = page.getByRole('button', { name: /语音片段集 waveform-archive/ });
   await expect(resource).toBeVisible();
   await resource.click({ button: 'right' });
+  await expect(page.getByRole('menu')).toHaveCSS('border-width', '0px');
   await page.getByRole('menuitem', { name: '收藏', exact: true }).click();
   await page.getByRole('button', { name: '语音片段集的更多操作' }).click();
   await expect(page.getByRole('menuitem', { name: '取消收藏' })).toBeVisible();
@@ -106,6 +107,11 @@ test('实底、虚化与降级样式', async ({ page }) => {
   await page.getByRole('button', { name: '表面：半透明虚化' }).press('Enter');
   const surfaceMenu = page.getByRole('menu', { name: '表面' });
   await expect(surfaceMenu).toHaveCSS('border-radius', '6px');
+  await expect(surfaceMenu).toHaveCSS('border-width', '0px');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(surfaceMenu).toHaveCSS('border-width', '1px');
+  await expect(surfaceMenu).toHaveCSS('backdrop-filter', 'none');
+  await page.emulateMedia({ forcedColors: 'none' });
   await expect(surfaceMenu).toHaveCSS('backdrop-filter', 'blur(24px)');
   await surfaceMenu.getByRole('menuitem', { name: '实底' }).press('Enter');
   await trigger.click();

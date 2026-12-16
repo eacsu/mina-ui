@@ -1,5 +1,5 @@
 import * as List from '@radix-ui/react-select';
-import { Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import type { ComponentPropsWithRef } from 'react';
 import type { Surface } from './overlays.js';
 import { useThemePortal } from './theme.js';
@@ -43,7 +43,6 @@ export function Select({
           <List.Content className="mi-menu mi-overlay mi-select-panel" data-surface={surface}
             position="popper" sideOffset={6} align="start" collisionPadding={12}
             aria-label={label} aria-labelledby={labelledBy}>
-            <List.ScrollUpButton className="mi-select-scroll"><ChevronUp /></List.ScrollUpButton>
             <List.Viewport>
               {options.map(({ label: text, value, disabled }) => (
                 <List.Item key={value} value={value} disabled={disabled} className="mi-menu-item mi-option">
@@ -52,7 +51,6 @@ export function Select({
                 </List.Item>
               ))}
             </List.Viewport>
-            <List.ScrollDownButton className="mi-select-scroll"><ChevronDown /></List.ScrollDownButton>
           </List.Content>
         </List.Portal>
       )}

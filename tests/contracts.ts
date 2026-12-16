@@ -104,3 +104,44 @@ const deadLink: TabNavItem = { value: 'files', label: '文件', disabled: true, 
 // @ts-expect-error Controlled switching requires a handler.
 const noHandler: ViewSwitcherProps = { label: '范围', value: 'list', items: [] };
 void [panel, linkTab, unavailable, noDestination, deadLink, noHandler];
+
+import type { DialogSplitProps } from '../packages/ui/dist/index.js';
+const large: DialogProps = { ...dialog, size: 'xl', scroll: 'body', mobileFullscreen: false, width: 960, height: 600 };
+const full: DialogProps = { ...dialog, size: 'fullscreen', width: '90vw', height: '80dvh', scroll: 'dialog' };
+const split: DialogSplitProps = {
+  primary: '内容', secondary: '表单', primaryLabel: '预览', secondaryLabel: '设置', ratio: '1:1',
+};
+// @ts-expect-error The two scrollable regions must have accessible names.
+const unlabeledSplit: DialogSplitProps = { primary: '预览', secondary: '属性' };
+// @ts-expect-error Only supported column ratios are accepted.
+const wrongRatio: DialogSplitProps = { ...split, ratio: '4:1' };
+// @ts-expect-error Dialog sizing does not change Drawer.
+const fullDrawer: DrawerProps = { ...drawer, size: 'fullscreen' };
+// @ts-expect-error Custom height is specific to Dialog.
+const fixedDrawer: DrawerProps = { ...drawer, height: 600 };
+void [large, full, split, unlabeledSplit, wrongRatio, fullDrawer, fixedDrawer];
+
+import type {
+  ContentListItemProps, NavigationSection, TabNavProps, TopBarProps,
+} from '../packages/ui/dist/index.js';
+
+const section: NavigationSection = {
+  id: 'library', label: '内容', groups: [
+    { label: '浏览', prominent: true, links: [{ label: '档案', href: '/archive', current: true }] },
+    { label: '帮助', links: [{ label: '文档', href: '/docs', external: true }] },
+  ],
+};
+const bar: TopBarProps = { brand: 'Mina', sections: [section], links: [{ label: '工作台', href: '/app' }] };
+const plainBar: TopBarProps = { brand: 'Mina', links: [{ label: '档案', href: '/' }] };
+const variants: [TabNavProps['variant'], TabsProps['variant'], ViewSwitcherProps['variant']] =
+  ['text', 'underline', 'text'];
+// @ts-expect-error Unsupported label style.
+const boxed: TabsProps['variant'] = 'boxed';
+const article: ContentListItemProps = { title: '采集记录', href: '/notes', external: true, meta: '周一' };
+const clip: ContentListItemProps = { title: '试听', onClick: event => event.currentTarget.focus() };
+const staticNote: ContentListItemProps = { title: '只读' };
+// @ts-expect-error A single row cannot have two primary actions.
+const mixedItem: ContentListItemProps = { title: '两项', href: '/', onClick: () => {} };
+// @ts-expect-error Only links can request a new window.
+const externalAction: ContentListItemProps = { title: '按钮', external: true, onClick: () => {} };
+void [bar, plainBar, variants, boxed, article, clip, staticNote, mixedItem, externalAction];

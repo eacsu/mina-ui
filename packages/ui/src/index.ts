@@ -10,3 +10,4 @@ export * from './select.js';
 export * from './feedback.js';
 export * from './form-controls.js';
 export * from './range-slider.js';
+export * from './content-list.js';
