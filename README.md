@@ -60,7 +60,7 @@ pnpm pack:ui
 在另一个已有 React 19 和 React DOM 19 的项目中引用生成的文件：
 
 ```bash
-pnpm add /workspace/libs/mina-ui/artifacts/eacsu-mina-ui-0.2.0-alpha.2.tgz
+pnpm add /workspace/libs/mina-ui/artifacts/eacsu-mina-ui-0.2.0.tgz
 ```
 
 在同一个 pnpm workspace 中开发时可用 `"@eacsu/mina-ui": "workspace:*"`。
