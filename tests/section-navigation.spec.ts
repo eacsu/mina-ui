@@ -114,3 +114,22 @@ test('窄屏导航铺满顶栏以下，逐层返回，选择链接或切回桌�
   await expect(root).toHaveCSS('overflow', 'auto');
   await expect(page.getByRole('button', { name: '基础与导航' })).toBeVisible();
 });
+
+test('各列链接默认等大，仅示例中显式强调的分组放大', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#components/topbar');
+  const nav = page.getByRole('navigation', { name: '主导航' });
+  for (const name of ['基础与导航', '浮层与反馈', '内容与表单']) {
+    await nav.getByRole('button', { name }).hover();
+    const links = nav.getByRole('region').getByRole('link');
+    await expect(links.first()).toBeVisible();
+    for (const link of await links.all()) await expect(link).toHaveCSS('font-size', '14px');
+    await page.keyboard.press('Escape');
+  }
+  const emphasis = page.getByRole('checkbox', { name: /强调顶栏/ });
+  await emphasis.click();
+  await expect(emphasis).toBeChecked();
+  await nav.getByRole('button', { name: '基础与导航' }).hover();
+  await expect(nav.getByRole('link', { name: '横向标签' })).toHaveCSS('font-size', '24px');
+  await expect(nav.getByRole('link', { name: '表面与主题' })).toHaveCSS('font-size', '14px');
+});

@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Copy,
   Ellipsis,
+  FolderOpen,
   Layers,
   LayoutGrid,
   List,
@@ -73,6 +74,7 @@ import {
 import { Mark, ThemeSample } from './identity';
 import { DrawerDemo, SelectDemo, ToastDemo, TooltipDemo, LoadingDemo } from './overlay-examples';
 import { LargeDialogDemo } from './large-dialog';
+import { FileDemo } from './file-demo';
 import { ContentDemo } from './content-demo';
 import { ResourceDemo } from './resource-demo';
 
@@ -169,6 +171,14 @@ const entries = [
     desc: '按分类浏览采集档案。悬停时留意行底线，点击标题或整行查看详情。',
   },
   {
+    slug: 'file-browser',
+    group: '内容',
+    title: '文件浏览器',
+    keywords: 'FileBrowser FileTable Breadcrumb 文件表格 目录 路径 面包屑 下载 分支 仓库',
+    icon: FolderOpen,
+    desc: '切换仓库和分支，按文件名搜索当前目录。点击文件名查看信息，点击提交摘要查看记录。',
+  },
+  {
     slug: 'resources',
     group: '内容',
     title: '资源卡片',
@@ -193,7 +203,7 @@ const entries = [
 ];
 export const defaultEntry = entries[0].slug;
 
-export function catalogSections(current?: string): NavigationSection[] {
+export function catalogSections(current?: string, emphasizeNavigation = false): NavigationSection[] {
   function group(label: string, slugs: string[], prominent = false) {
     const links = slugs.map(slug => {
       const entry = entries.find(item => item.slug === slug)!;
@@ -203,22 +213,28 @@ export function catalogSections(current?: string): NavigationSection[] {
   }
   return [
     { id: 'basics', label: '基础与导航', groups: [
-      group('导航', ['topbar', 'tabs'], true),
+      group('导航', ['topbar', 'tabs'], emphasizeNavigation),
       group('设计基础', ['themes']),
     ] },
     { id: 'overlays', label: '浮层与反馈', groups: [
-      group('对话框与面板', ['dialog', 'large-dialog', 'confirm', 'drawer', 'inspector'], true),
+      group('对话框与面板', ['dialog', 'large-dialog', 'confirm', 'drawer', 'inspector']),
       group('菜单与选择', ['menus', 'popover', 'select']),
       group('状态反馈', ['toast', 'tooltip', 'loading']),
     ] },
     { id: 'content', label: '内容与表单', groups: [
-      group('内容展示', ['content-list', 'cards', 'resources'], true),
+      group('内容展示', ['content-list', 'file-browser', 'cards', 'resources']),
       group('表单与工具', ['controls', 'scroll']),
     ] },
   ];
 }
 
 const snippets: Record<string, string> = {
+  'file-browser': `<FileBrowser rootLabel="语音数据集"
+  path={path} onPathChange={openDirectory} onOpenFile={showFile}
+  query={query} onQueryChange={searchDirectory}
+  entries={results} total={total} loading={loading}
+  error={error} onRetry={retry} onLoadMore={hasMore ? loadMore : undefined}
+  branch={<BranchPicker />} summary={<LatestCommit />} />`,
   'content-list': `<ContentList aria-label="采集档案">
   <ContentListItem category="录音" meta={<time dateTime="2026-12-11">2026年12月11日</time>}
     title="入冬后的清晨港口" description="第一班渡轮靠岸时的汽笛。" onClick={openDetail} />
@@ -228,7 +244,7 @@ const snippets: Record<string, string> = {
   topbar: `<TopBar sticky brand="Mina UI"
   sections={[{
     id: "components", label: "组件", groups: [
-      { label: "导航", prominent: true, links: [
+      { label: "导航", links: [
         { label: "全局顶栏", href: "#components/topbar", current: true },
         { label: "横向标签", href: "#components/tabs" }
       ] },
@@ -341,8 +357,15 @@ function HeaderDemo() {
   const [page, setPage] = useState('归档');
   const [showNavigation, setShowNavigation] = useState(true);
   const pages = ['归档', '设置'];
+  const emphasize = useSyncExternalStore(watchHash, () => location.hash === '#components/topbar/prominent');
   return (
     <div className="embedded-header">
+      <label className="choice-label nav-emphasis">
+        <Checkbox checked={emphasize} onChange={e => {
+          location.hash = e.target.checked ? '#components/topbar/prominent' : '#components/topbar';
+        }} />
+        强调顶栏「基础与导航」中的导航组
+      </label>
       <label className="choice-label">
         <Checkbox
           checked={showNavigation}
@@ -383,14 +406,14 @@ function HeaderDemo() {
     </div>
   );
 }
-function watchTabLink(sync: () => void) {
+function watchHash(sync: () => void) {
   window.addEventListener('hashchange', sync);
   return () => window.removeEventListener('hashchange', sync);
 }
 function TabDemo() {
   const [textOnly, setTextOnly] = useState(false);
   const variant = textOnly ? 'text' : 'underline';
-  const route = useSyncExternalStore(watchTabLink, () => location.hash.split('/')[2] || 'files');
+  const route = useSyncExternalStore(watchHash, () => location.hash.split('/')[2] || 'files');
   const [scope, setScope] = useState('all');
   const records = [
     { value: 'overview', label: '概览' },
@@ -780,6 +803,7 @@ function ScrollDemo() {
 const demos = {
   themes: ThemeDemo,
   'content-list': ContentDemo,
+  'file-browser': FileDemo,
   topbar: HeaderDemo,
   tabs: TabDemo,
   menus: MenuDemo,
@@ -836,12 +860,13 @@ function Snippet({ code }: { code: string }) {
 export function Catalog({ slug }: { slug: string }) {
   const entry = entries.find((item) => item.slug === slug) ?? entries[0];
   const Demo = demos[entry.slug as keyof typeof demos];
+  const wide = ['resources', 'content-list', 'file-browser'].includes(entry.slug);
   const [search, setSearch] = useState('');
   const filtered = entries.filter((e) =>
     (e.title + e.group + (e.keywords ?? '')).toLowerCase().includes(search.trim().toLowerCase()),
   );
   return (
-    <div className={['resources', 'content-list'].includes(entry.slug) ? 'catalog catalog-wide' : 'catalog'}>
+    <div className={wide ? 'catalog catalog-wide' : 'catalog'}>
       <aside className="catalog-side">
         <h2>组件目录</h2>
         <SearchInput
@@ -888,7 +913,7 @@ export function Catalog({ slug }: { slug: string }) {
         <article key={entry.slug}>
           <h1>{entry.title}</h1>
           <p className="intro">{entry.desc}</p>
-          {entry.slug === 'themes' || ['resources', 'content-list'].includes(entry.slug) ? (
+          {entry.slug === 'themes' || wide ? (
             <Demo />
           ) : (
             <>
