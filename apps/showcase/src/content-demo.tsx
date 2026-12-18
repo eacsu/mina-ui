@@ -28,6 +28,7 @@ export function ContentDemo() {
   const [order, setOrder] = useState(orders[0]);
   const [saved, setSaved] = useState(['field-notes', 'rain']);
   const [onlySaved, setOnlySaved] = useState(false);
+  const [comfortable, setComfortable] = useState(false);
   const [grid, setGrid] = useState(false);
   const [detail, setDetail] = useState<typeof records[number]>();
   const matches = records.filter(item => (scope === '全部' || item.type === scope) && (!onlySaved || saved.includes(item.id)))
@@ -60,6 +61,8 @@ export function ContentDemo() {
       <div className="content-tools">
         <ViewSwitcher label="内容分类" variant="text" items={scopes} value={scope} onValueChange={setScope} />
         <div className="content-actions">
+          {!grid && <Button variant="ghost" aria-pressed={comfortable}
+            onClick={() => setComfortable(value => !value)}>宽松间距</Button>}
           <Popover label="筛选内容" align="end" trigger={
             <Button variant="ghost" aria-pressed={onlySaved}>筛选<SlidersHorizontal /></Button>}>
             <label className="choice-label"><Checkbox checked={onlySaved}
@@ -77,7 +80,7 @@ export function ContentDemo() {
         <p>这一类还没有收藏。</p>
         <Button onClick={() => setOnlySaved(false)}>清除筛选</Button>
       </div> : grid ? <CardGrid maxColumns={3}>{entries}</CardGrid>
-        : <ContentList aria-label="采集档案">{entries}</ContentList>}
+        : <ContentList aria-label="采集档案" density={comfortable ? 'comfortable' : 'compact'}>{entries}</ContentList>}
       <ResourceDetailDialog resource={detail} onClose={() => setDetail(undefined)} />
     </div>
   );

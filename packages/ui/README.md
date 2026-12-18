@@ -15,7 +15,7 @@ export function App() {
 }
 ```
 
-提供全局顶栏、主题切换、横向标签、菜单与右键菜单、实底与虚化检查器、卡片、列表、表单、工具栏和滚动区域。仓库根目录运行 `pnpm dev` 可查看中文交互展厅。
+提供全局顶栏、主题切换、横向标签、菜单与右键菜单、实底与虚化检查器、卡片、列表、面包屑、文件浏览器、表单、工具栏和滚动区域。仓库根目录运行 `pnpm dev` 可查看中文交互展厅。
 
 主题按钮左键切换明暗，右键开关跟随系统。跟随系统时，右键恢复原先的手动主题，左键选择原先手动主题的另一种。首次跟随且没有手动记录时，以当时的系统明暗为基准。键盘可用 `Shift+F10` 或菜单键开关跟随系统。传入 `storageKey` 可保存偏好和上次使用的手动主题，受控应用使用 `preference` 和 `onPreferenceChange`。
 
@@ -64,7 +64,7 @@ export function DurationFilter() {
 
 ## 内容列表
 
-用 `ContentList` 和 `ContentListItem` 展示文章、版本记录或采集档案。列表容器宽度小于 640 像素时，分类和日期移到标题上方。悬停和键盘聚焦时，底线变色，行高保持不变。
+用 `ContentList` 和 `ContentListItem` 展示文章、版本记录或采集档案。默认使用紧凑排版（`density="compact"`），设置 `density="comfortable"` 可恢复原来的宽松字号和间距。列表容器宽度小于 640 像素时，分类和日期移到标题上方。悬停和键盘聚焦时，底线变色，行高保持不变。
 
 ```tsx
 <ContentList aria-label="采集档案">
@@ -77,6 +77,40 @@ export function DurationFilter() {
 ```
 
 `title` 必填。使用 `href` 创建整行链接，可加 `external` 在新窗口打开。使用 `onClick` 执行操作。两者互斥，省略时为只读行。将额外操作放在 `actions`，避免嵌套可点击元素。
+
+## 文件浏览器
+
+`FileBrowser` 组合目录路径、搜索、文件表格和分页状态。组件通过回调通知应用切换目录、更新搜索或打开文件。应用负责提供已筛选、已排序的当前目录条目，并处理路由、权限、请求和分页。根路径使用空字符串，子路径形如 `data/train`。
+
+```tsx
+import { useState } from 'react'
+import { FileBrowser, type FileEntry } from '@eacsu/mina-ui'
+
+const tree: FileEntry[] = [
+  { type: 'directory', path: 'data', commit: '划分训练集' },
+  { type: 'file', path: 'data/train.csv', size: 1024, downloadHref: '/raw/data/train.csv',
+    commit: <a href="/commits/abc123">更新索引</a>, updatedAt: <time dateTime="2026-12-18">12 月 18 日</time> },
+]
+
+function Files() {
+  const [path, setPath] = useState('')
+  const [query, setQuery] = useState('')
+  const entries = tree.filter(item => {
+    const parts = item.path.split('/')
+    const name = parts.pop()!
+    return parts.join('/') === path && name.toLowerCase().includes(query.trim().toLowerCase())
+  })
+  return <FileBrowser rootLabel="数据集" branch="main" summary="更新索引"
+    path={path} onPathChange={next => { setPath(next); setQuery('') }}
+    entries={entries} query={query} onQueryChange={setQuery}
+    onOpenFile={file => location.assign('/files/' + file.path.split('/').map(encodeURIComponent).join('/'))} />
+}
+```
+
+- `branch`、`toolbar`、`summary` 分别放置分支选择器、目录操作和最新提交摘要。使用 `renderActions(entry)` 添加独立行操作。
+- `entries` 包含已加载的各页，用唯一的根相对路径作为标识。通过 `total` 传入匹配总数，有下一页时提供 `onLoadMore`。首次请求时传空数组和 `loading`，追加请求保留已有条目。失败时传入 `error` 和 `onRetry`。
+- `FileEntry` 可用 `icon` 覆盖默认文件图标，用 `badge` 标注文件。文件的 `size` 单位是字节，可用 `formatSize` 自定义显示。设置 `downloadHref` 后才显示下载入口。设置 `href` 时名称使用原生链接，优先于打开回调。
+- 单独使用 `<FileTable entries={entries} onOpen={openEntry} />` 可省去目录工具栏。容器窄于 680px 时，提交与时间移至第二行。用 `<Breadcrumb items={[{ label: '首页', href: '/' }, { label: '数据集' }]} />` 可独立展示路径，父级也可使用 `onSelect` 回调。末项始终表示当前位置。
 
 ## 滚动条
 
@@ -264,7 +298,7 @@ function SourceEditor() {
 <TopBar sticky brand="Mina"
   sections={[{
     id: 'library', label: '资源', groups: [
-      { label: '浏览', prominent: true, links: [{ label: '全部录音', href: '/clips', current: true }] },
+      { label: '浏览', links: [{ label: '全部录音', href: '/clips', current: true }] },
       { label: '参考', links: [{ label: '使用手册', href: '/help', external: true }] },
     ],
   }]}
@@ -272,7 +306,7 @@ function SourceEditor() {
 />
 ```
 
-`sections` 按顺序生成栏目，使用稳定的 `id`。每个栏目包含若干链接组，`prominent` 放大主要链接，`current` 标记当前页面，`external` 在新窗口打开。`links` 作为直达入口排在栏目后面。`navigation` 和 `mobileNavigation` 仍可分别替换桌面和移动导航。
+`sections` 按顺序生成栏目，使用稳定的 `id`。桌面端所有分组的链接默认等大（14px），只有需要突出重点时才在对应分组设置 `prominent: true`（24px）。`current` 标记当前页面，`external` 在新窗口打开。`links` 作为直达入口排在栏目后面。`navigation` 和 `mobileNavigation` 仍可分别替换桌面和移动导航。
 
 分组顶栏在容器宽度不足 960 像素时切换为分级菜单。桌面端悬停 80 毫秒打开，离开 140 毫秒后关闭，切换栏目时面板下沿在 200 毫秒内过渡。左右方向键切换栏目，向下键进入第一条链接，Esc 收回面板。减少动态效果模式直接切换。仅使用普通链接时保留原有的 600 像素断点和紧凑菜单。
 

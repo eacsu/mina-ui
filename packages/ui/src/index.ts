@@ -11,3 +11,6 @@ export * from './feedback.js';
 export * from './form-controls.js';
 export * from './range-slider.js';
 export * from './content-list.js';
+export * from './breadcrumb.js';
+export * from './file-table.js';
+export * from './file-browser.js';

@@ -37,7 +37,7 @@ function App() {
             Mina UI
           </a>
         }
-        sections={catalogSections(workspace ? undefined : slug)}
+        sections={catalogSections(workspace ? undefined : slug, hash === '#components/topbar/prominent')}
         links={[{ label: '工作台示例', href: '#workbench', current: workspace }]}
       />
       {workspace ? (

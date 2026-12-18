@@ -59,3 +59,18 @@ test('分类、筛选、排序和卡片视图共享内容与收藏状态', async
   await expect(demo.getByRole('listitem')).toHaveCount(1);
   await expect(demo.getByRole('listitem')).toContainText('回声');
 });
+
+test('内容列表默认紧凑，可恢复原先的宽松字号和间距', async ({ page }, info) => {
+  await page.goto('/#components/content-list');
+  const row = page.getByRole('list', { name: '采集档案' }).getByRole('listitem').first();
+  const title = row.locator('.mi-content-title');
+  await expect(title).toHaveCSS('font-size', '16px');
+  await expect(title).toHaveCSS('font-weight', '400');
+  await expect(row).toHaveCSS('padding-top', '12px');
+  const compact = (await row.boundingBox())!.height;
+  await page.getByRole('button', { name: '宽松间距' }).click();
+  const mobile = info.project.name === 'mobile';
+  await expect(title).toHaveCSS('font-size', mobile ? '16px' : '18px');
+  await expect(row).toHaveCSS('padding-top', mobile ? '20px' : '24px');
+  expect((await row.boundingBox())!.height).toBeGreaterThan(compact);
+});

@@ -145,3 +145,38 @@ const mixedItem: ContentListItemProps = { title: '两项', href: '/', onClick: (
 // @ts-expect-error Only links can request a new window.
 const externalAction: ContentListItemProps = { title: '按钮', external: true, onClick: () => {} };
 void [bar, plainBar, variants, boxed, article, clip, staticNote, mixedItem, externalAction];
+
+import type { BreadcrumbProps } from '../packages/ui/dist/index.js';
+
+const trail: BreadcrumbProps = { items: [
+  { label: '索引', href: '/' }, { label: '语音', onSelect() {} }, { label: '训练集' },
+] };
+// @ts-expect-error A breadcrumb has only one navigation target.
+const ambiguousTrail: BreadcrumbProps = { items: [{ label: '根目录', href: '/', onSelect() {} }] };
+void [trail, ambiguousTrail];
+
+import type { FileEntry, FileTableProps } from '../packages/ui/dist/index.js';
+
+const files: FileTableProps = {
+  entries: [
+    { type: 'directory', path: 'data' },
+    { type: 'file', path: 'README.md', size: 0, href: '/readme', downloadHref: '/raw' },
+  ],
+  onOpen: entry => entry.path,
+  renderActions: entry => entry.type === 'file' ? entry.size : null,
+};
+// @ts-expect-error Directories do not expose a file download.
+const folderDownload: FileEntry = { type: 'directory', path: 'data', downloadHref: '/raw' };
+void [files, folderDownload];
+
+import type { FileBrowserProps } from '../packages/ui/dist/index.js';
+
+const browser: FileBrowserProps = {
+  entries: files.entries, path: '', rootLabel: '资源', onPathChange: path => path.toUpperCase(),
+  query: '', onQueryChange: query => query.trim(),
+  onOpenFile: file => { const type: 'file' = file.type; return type; },
+  branch: 'main', summary: '更新索引', onLoadMore() {}, onRetry() {},
+};
+// @ts-expect-error The current path and search results are controlled by the caller.
+const missingNavigation: FileBrowserProps = { entries: [], query: '', path: '' };
+void [browser, missingNavigation];

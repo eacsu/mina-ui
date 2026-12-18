@@ -2,10 +2,12 @@ import { ArrowUpRight } from 'lucide-react';
 import type { ComponentPropsWithRef, MouseEventHandler, ReactNode } from 'react';
 import { CardAction, CardActions } from './cards.js';
 
-export type ContentListProps = ComponentPropsWithRef<'ul'>;
+export type ContentListProps = ComponentPropsWithRef<'ul'> & {
+  density?: 'compact' | 'comfortable';
+};
 
-export function ContentList({ className = '', ...props }: ContentListProps) {
-  return <ul role="list" className={`mi-content-list ${className}`} {...props} />;
+export function ContentList({ density = 'compact', className = '', ...props }: ContentListProps) {
+  return <ul role="list" data-density={density} className={`mi-content-list ${className}`} {...props} />;
 }
 
 export type ContentListItemProps = Omit<ComponentPropsWithRef<'li'>, 'children' | 'onClick' | 'title'> & {
