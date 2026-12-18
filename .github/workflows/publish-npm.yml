@@ -1,7 +1,12 @@
 name: Publish to npm
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -28,6 +33,12 @@ jobs:
         shell: bash
         run: |
           version="$(node -p "require('./packages/ui/package.json').version")"
+          versions="$(npm view @eacsu/mina-ui versions --json)"
+          if node -e 'process.exit(JSON.parse(process.argv[1]).includes(process.argv[2]) ? 0 : 1)' "$versions" "$version"; then
+            echo "Version $version already published, skipping."
+            exit 0
+          fi
+
           tag=latest
           if [[ "${version%%+*}" == *-* ]]; then
             tag=alpha
