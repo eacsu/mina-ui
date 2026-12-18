@@ -2,7 +2,7 @@ import * as Modal from '@radix-ui/react-dialog';
 import { IconButton } from './primitives.js';
 import { useThemePortal } from './theme.js';
 import { ArrowLeft, ArrowUpRight, ChevronRight, Menu, X } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type PointerEventHandler } from 'react';
 import type { NavigationLink } from './navigation.js';
 
 export interface NavigationGroup {
@@ -22,9 +22,13 @@ interface SectionProps {
   links: readonly NavigationLink[];
 }
 
-export function NavLink({ link }: { link: NavigationLink }) {
+export function NavLink({ link, ...events }: {
+  link: NavigationLink;
+  onPointerEnter?: PointerEventHandler<HTMLAnchorElement>;
+  onPointerLeave?: PointerEventHandler<HTMLAnchorElement>;
+}) {
   return (
-    <a href={link.href} aria-current={link.current ? 'page' : undefined}
+    <a {...events} href={link.href} aria-current={link.current ? 'page' : undefined}
       target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}>
       {link.label}
       {link.external && <ArrowUpRight aria-label="在新窗口打开" />}
@@ -64,10 +68,15 @@ export function DesktopSections({ sections, links }: SectionProps) {
     setPrevious(active);
     setActive(next);
   }
+  function hover(event: PointerEvent, next?: string) {
+    if (event.pointerType !== 'mouse') return;
+    cancel();
+    if (next !== active) timer.current = window.setTimeout(() => show(next), 250);
+  }
   function leave(event: PointerEvent) {
     if (event.pointerType !== 'mouse') return;
     cancel();
-    timer.current = window.setTimeout(() => show(), 140);
+    if (active) timer.current = window.setTimeout(() => show(), 180);
   }
   useEffect(() => cancel, []);
   useEffect(() => {
@@ -108,7 +117,6 @@ export function DesktopSections({ sections, links }: SectionProps) {
   }, [section]);
 
   useEffect(() => {
-    if (!active) return;
     const root = nav.current!;
     const outside = (event: Event) => {
       if (!root.contains(event.target as Node)) show();
@@ -131,20 +139,15 @@ export function DesktopSections({ sections, links }: SectionProps) {
   return (
     <nav className="mi-section-nav" aria-label="主导航" ref={nav} data-open={!!section}
       onClick={event => { if ((event.target as Element).closest('a')) show(); }}>
-      <div className="mi-nav-strip" onPointerEnter={cancel} onPointerLeave={leave}
-        onPointerOver={event => { if ((event.target as Element).closest('a')) show(); }}>
+      <div className="mi-nav-strip" onPointerEnter={cancel} onPointerLeave={leave}>
         {sections.map((item, index) => (
           <button type="button" key={item.id} aria-controls={id} aria-expanded={section === item}
             data-current={isCurrent(item) || undefined}
-            onPointerEnter={event => {
-              if (event.pointerType !== 'mouse') return;
-              cancel();
-              if (section) show(item.id);
-              else timer.current = window.setTimeout(() => show(item.id), 80);
-            }}
+            onPointerEnter={event => hover(event, item.id)}
             onPointerLeave={cancel}
             onClick={() => show(section === item ? undefined : item.id)}
             onKeyDown={event => {
+              cancel();
               if (event.key === 'ArrowDown') {
                 event.preventDefault();
                 show(item.id);
@@ -160,7 +163,8 @@ export function DesktopSections({ sections, links }: SectionProps) {
             {item.label}
           </button>
         ))}
-        {links.map(link => <NavLink key={link.href} link={link} />)}
+        {links.map(link => <NavLink key={link.href} link={link}
+          onPointerEnter={event => hover(event)} onPointerLeave={cancel} />)}
       </div>
       <div className="mi-nav-veil" aria-hidden="true" onPointerEnter={leave} onClick={() => show()} />
       <div className="mi-nav-panel" id={id} role="region" aria-label={section?.label}

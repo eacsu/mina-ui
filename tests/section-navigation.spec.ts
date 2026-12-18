@@ -54,6 +54,7 @@ test('多栏目共用窗口，只有下沿连续升降，遮罩与正文保持�
   await overlays.hover();
   await content.hover();
   await overlays.hover();
+  await expect(overlays).toHaveAttribute('aria-expanded', 'true');
   await settle(panel);
   expect(await panel.boundingBox()).toEqual(tall);
   expect(await node!.evaluate(el => el.isConnected)).toBe(true);
@@ -132,4 +133,52 @@ test('各列链接默认等大，仅示例中显式强调的分组放大', async
   await nav.getByRole('button', { name: '基础与导航' }).hover();
   await expect(nav.getByRole('link', { name: '横向标签' })).toHaveCSS('font-size', '24px');
   await expect(nav.getByRole('link', { name: '表面与主题' })).toHaveCSS('font-size', '14px');
+});
+
+test('悬停满 250ms 才打开和切换，掠过栏目或斜向进入面板不会误切换', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.install();
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: '主导航' });
+  const first = nav.getByRole('button', { name: '基础与导航' });
+  const second = nav.getByRole('button', { name: '浮层与反馈' });
+  const third = nav.getByRole('button', { name: '内容与表单' });
+  await first.waitFor();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  const active = () => nav.locator('[aria-expanded="true"]').allTextContents();
+  for (const item of [first, second, third]) {
+    await item.hover();
+    await page.clock.runFor(120);
+    expect(await active()).toEqual([]);
+  }
+  await page.mouse.move(10, 600);
+  await page.clock.runFor(300);
+  expect(await active()).toEqual([]);
+  await first.hover();
+  await page.clock.runFor(249);
+  expect(await active()).toEqual([]);
+  await page.clock.runFor(1);
+  await expect(first).toHaveAttribute('aria-expanded', 'true');
+  await settle(nav.locator('.mi-nav-panel'));
+  await second.hover();
+  await page.clock.runFor(120);
+  await nav.getByRole('link', { name: '表面与主题' }).hover();
+  await page.clock.runFor(300);
+  expect(await active()).toEqual(['基础与导航']);
+  await second.hover();
+  await page.clock.runFor(100);
+  await third.hover();
+  await page.clock.runFor(249);
+  expect(await active()).toEqual(['基础与导航']);
+  await page.clock.runFor(1);
+  await expect(third).toHaveAttribute('aria-expanded', 'true');
+  await page.mouse.move(10, 700);
+  await page.clock.runFor(179);
+  expect(await active()).toEqual(['内容与表单']);
+  await page.clock.runFor(1);
+  await expect(third).toHaveAttribute('aria-expanded', 'false');
+  await first.click();
+  await expect(first).toHaveAttribute('aria-expanded', 'true');
+  await second.click();
+  await expect(second).toHaveAttribute('aria-expanded', 'true');
 });
