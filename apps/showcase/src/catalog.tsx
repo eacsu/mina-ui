@@ -1,3 +1,4 @@
+import { SidebarDemo } from './sidebar-demo';
 import { useId, useRef, useState, useSyncExternalStore, type ChangeEvent, type CSSProperties } from 'react';
 import {
   AlignHorizontalJustifyStart,
@@ -129,6 +130,10 @@ const entries = [
     desc: '删除前默认聚焦取消。试试模拟提交失败，查看错误提示并重试。',
   },
   {
+    slug: 'sidebar', title: '伸缩边栏', group: '浮层', icon: Columns2, keywords: 'Sidebar 侧栏 拖动 宽度',
+    desc: '展开字段统计，拖动分隔线调整宽度，双击恢复。聚焦分隔线可使用方向键。',
+  },
+  {
     slug: 'drawer', title: '抽屉', group: '浮层', icon: PanelRightOpen, keywords: 'Drawer 侧栏 底部',
     desc: '从三个方向打开采集设置。可以更改来源后应用，或按 Esc 放弃这次编辑。',
   },
@@ -217,7 +222,7 @@ export function catalogSections(current?: string, emphasizeNavigation = false): 
       group('设计基础', ['themes']),
     ] },
     { id: 'overlays', label: '浮层与反馈', groups: [
-      group('对话框与面板', ['dialog', 'large-dialog', 'confirm', 'drawer', 'inspector']),
+      group('对话框与面板', ['dialog', 'large-dialog', 'confirm', 'drawer', 'sidebar', 'inspector']),
       group('菜单与选择', ['menus', 'popover', 'select']),
       group('状态反馈', ['toast', 'tooltip', 'loading']),
     ] },
@@ -263,6 +268,7 @@ const snippets: Record<string, string> = {
     primary={<Preview />} secondary={<Settings />} />
 </Dialog>`,
   confirm: '<ConfirmDialog title="删除样本？" description="删除后无法恢复。"\n  open={open} onOpenChange={setOpen} tone="danger"\n  confirmLabel="删除样本" onConfirm={removeSample} />',
+  sidebar: '<Sidebar id="stats" title="字段统计" open={open} onOpenChange={setOpen}><Statistics /></Sidebar>',
   drawer: '<Drawer title="采集设置" side="right" open={open} onOpenChange={setOpen}\n  footer={<Button onClick={apply}>应用</Button>}>\n  <Settings />\n</Drawer>',
   select: '<Select label="录音来源" name="source" value={source} onValueChange={setSource}\n  options={[{ value: "field", label: "现场录音" }, { value: "studio", label: "录音室" }]} />',
   toast: 'function SaveNotice() {\n  const notify = useToast()\n  return <Button onClick={() => notify({ tone: "success", title: "已保存" })}>发送提示</Button>\n}\n\n<ToastProvider limit={3}><SaveNotice /></ToastProvider>',
@@ -811,6 +817,7 @@ const demos = {
   'large-dialog': LargeDialogDemo,
   confirm: ConfirmDemo,
   popover: PopoverDemo,
+  sidebar: SidebarDemo,
   drawer: DrawerDemo,
   select: SelectDemo,
   toast: ToastDemo,

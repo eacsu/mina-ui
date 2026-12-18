@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test';
+test('伸缩边栏的方向、键盘、拖动和焦点恢复', async ({page}) => {
+  await page.goto('/#components/sidebar');
+  const toggle = page.getByRole('button', {name:'展开字段统计'});
+  await toggle.click();
+  const bar = page.getByRole('separator', {name:'调整字段统计宽度'});
+  await bar.press('ArrowLeft');
+  await expect(bar).toHaveAttribute('aria-valuenow','290');
+  await bar.press('Home');
+  await expect(bar).toHaveAttribute('aria-valuenow','160');
+  await bar.press('Enter');
+  await bar.dblclick();
+  await expect(bar).toHaveAttribute('aria-valuenow','280');
+  await page.getByRole('button', {name:'切换至左侧'}).click();
+  await bar.press('ArrowLeft');
+  await expect(bar).toHaveAttribute('aria-valuenow','270');
+  await bar.hover();
+  const box = (await bar.boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(box.x - 44,box.y+20);
+  await page.mouse.up();
+  await expect(bar).toHaveAttribute('aria-valuenow','220');
+  await bar.press('Escape');
+  await expect(toggle).toBeFocused();
+});

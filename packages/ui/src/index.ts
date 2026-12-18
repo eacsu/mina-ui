@@ -14,3 +14,4 @@ export * from './content-list.js';
 export * from './breadcrumb.js';
 export * from './file-table.js';
 export * from './file-browser.js';
+export * from './sidebar.js';

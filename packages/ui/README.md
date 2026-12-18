@@ -333,3 +333,9 @@ function SourceEditor() {
 ```
 
 `asChild` 接收能透传 className、aria-current 和 children 的路由链接。文字来自 label，徽标放在 badge，末端入口用 end。Tabs 和 TabNav 的 actions 位于滚动区域外。选中线由组件绘制，业务样式仅调整容器布局。
+
+### 伸缩边栏
+
+在有高度的 flex 容器中将 `Sidebar` 放在主内容旁，给主内容设置 `flex: 1` 和 `min-width: 0`。左侧栏放在主内容前，设置 `side="left"`。关闭后宽度归零，内容保持挂载并退出焦点顺序。可用 `defaultOpen` 或 `open` 配合 `onOpenChange`，由 `SidebarToggle` 通过 `controls` 关联边栏的 `id`，`returnFocusTo` 指向触发按钮。
+
+默认宽度 360，范围 280 到 600 像素。可传入 `width`、`onWidthChange`、`minWidth`、`maxWidth` 和 `defaultWidth`。方向键调整 10 像素，按住 Shift 调整 40 像素，Home 和 End 到达边界，双击或 Enter 复位。设 `resizable={false}` 固定宽度。窄屏可由应用切换为 Drawer。
