@@ -339,3 +339,12 @@ function SourceEditor() {
 在有高度的 flex 容器中将 `Sidebar` 放在主内容旁，给主内容设置 `flex: 1` 和 `min-width: 0`。左侧栏放在主内容前，设置 `side="left"`。关闭后宽度归零，内容保持挂载并退出焦点顺序。可用 `defaultOpen` 或 `open` 配合 `onOpenChange`，由 `SidebarToggle` 通过 `controls` 关联边栏的 `id`，`returnFocusTo` 指向触发按钮。
 
 默认宽度 360，范围 280 到 600 像素。可传入 `width`、`onWidthChange`、`minWidth`、`maxWidth` 和 `defaultWidth`。方向键调整 10 像素，按住 Shift 调整 40 像素，Home 和 End 到达边界，双击或 Enter 复位。设 `resizable={false}` 固定宽度。窄屏可由应用切换为 Drawer。
+
+## 日志、反馈与布局
+
+展厅分别提供 event-log、revision-history、activity、task-progress、fullscreen 和 split-view 示例。语音复核示例移至 Mina Audio 展厅。从包主入口按需组合以下组件，沿用 ThemeProvider 与 styles.css。
+
+- `EventLog` 接收带 id、type、receivedAt（毫秒）的事件列表。用 categories 和 category 分类，range 过滤时间，onLocate 跳到事件，activeId 反向定位。滚动离开末尾会暂停跟随。
+- `TaskProgress` 接收 status、startedAt、stages、current 和 onRetry、onCancel，任务状态由应用管理。
+- `ActivityIndicator` 用 viewers 提示当前观察者，用 before 与 revision 标示替换。`RevisionHistory` 用 items 展示版本和修改前后的内容。
+- `FullscreenRegion` 包裹编辑器，切换全屏时保留挂载。`ResponsiveSplitView` 提供 primary、secondary 两个区域，用 storageKey 记忆宽度，双击分隔手柄恢复默认。自定义侧栏可直接使用 useSplitView。
