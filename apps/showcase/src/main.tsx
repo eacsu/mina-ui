@@ -1,4 +1,4 @@
-import { StrictMode, useSyncExternalStore } from 'react';
+import { StrictMode, useEffect, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ThemeProvider, ToastProvider, TopBar } from '@eacsu/mina-ui';
 import '@eacsu/mina-ui/styles.css';
@@ -24,6 +24,10 @@ const watchRoute = (fn: () => void) => {
   return () => window.removeEventListener('hashchange', fn);
 };
 function App() {
+  const legacy = location.hash === '#components/analysis';
+  useEffect(() => {
+    if (legacy) location.replace('#components/event-log');
+  }, [legacy]);
   const hash = useSyncExternalStore(watchRoute, () => window.location.hash);
   const workspace = hash === '#workbench';
   const slug = hash.split('/')[1] ?? defaultEntry;

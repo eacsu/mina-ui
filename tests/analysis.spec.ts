@@ -1,0 +1,27 @@
+import { test, expect } from '@playwright/test';
+test('旧入口和六个通用组件', async ({ page }) => {
+  await page.goto('/#components/analysis');
+  await expect(page).toHaveURL(/#components\/event-log$/);
+  await page.getByText('追加归档事件').click();
+  await expect(page.locator('.mi-events-scroll summary').last()).toContainText('× 3');
+  await page.goto('/#components/task-progress');
+  await page.getByRole('button', { name: '取消', exact: true }).click();
+  await page.getByRole('button', { name: '重试' }).click();
+  await page.goto('/#components/revision-history');
+  await page.getByText('查看版本 1').click();
+  await expect(page.getByText('版本 1 · 设计评审纪要')).toBeVisible();
+  await page.goto('/#components/activity');
+  await page.getByText('模拟标题更新').click();
+  await page.goto('/#components/split-view');
+  const grip = page.getByRole('separator', { name: '调整分栏' });
+  if (await grip.isVisible()) await grip.press('Home');
+  else await page.locator('.mi-split').getByText('详情', { exact: true }).click();
+  await expect(page.getByLabel('备注')).toBeVisible();
+  await page.goto('/#components/fullscreen');
+  const draft = page.getByLabel('草稿');
+  await draft.fill('选区');
+  await page.getByRole('button', { name: '全屏阅读' }).click();
+  await expect(page.getByRole('dialog').getByLabel('草稿')).toHaveValue('选区');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.mi-region-slot').getByLabel('草稿')).toHaveValue('选区');
+});

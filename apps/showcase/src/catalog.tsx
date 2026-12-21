@@ -1,3 +1,4 @@
+import { LogDemo, ProgressDemo, HistoryDemo, ActivityDemo, FullscreenDemo, SplitDemo } from './utility-demos';
 import { SidebarDemo } from './sidebar-demo';
 import { useId, useRef, useState, useSyncExternalStore, type ChangeEvent, type CSSProperties } from 'react';
 import {
@@ -130,7 +131,31 @@ const entries = [
     desc: '删除前默认聚焦取消。试试模拟提交失败，查看错误提示并重试。',
   },
   {
-    slug: 'sidebar', title: '伸缩边栏', group: '浮层', icon: Columns2, keywords: 'Sidebar 侧栏 拖动 宽度',
+    slug: 'split-view', title: '自适应分栏', group: '布局', icon: Columns2,
+    keywords: 'ResponsiveSplitView', desc: '拖动分隔线调整宽度，双击复位。窄屏可切换目录和详情。',
+  },
+  {
+    slug: 'fullscreen', title: '局部全屏', group: '布局', icon: PanelTop,
+    keywords: 'FullscreenRegion', desc: '写下草稿，进入全屏后按 Esc 返回。',
+  },
+  {
+    slug: 'event-log', title: '事件日志', group: '内容', icon: Rows3,
+    keywords: 'EventLog', desc: '展开事件组，点击时间定位记录。向上滚动可暂停跟随。',
+  },
+  {
+    slug: 'revision-history', title: '修订历史', group: '内容', icon: BookOpen,
+    keywords: 'RevisionHistory', desc: '查看各次修改前后的差异，选择版本预览标题。',
+  },
+  {
+    slug: 'task-progress', title: '任务进度', group: '反馈', icon: LoaderCircle,
+    keywords: 'TaskProgress', desc: '推进归档任务，或模拟失败、取消与重试。',
+  },
+  {
+    slug: 'activity', title: '协作状态', group: '反馈', icon: MessageSquare,
+    keywords: 'ActivityIndicator', desc: '悬停或聚焦标题查看协作者，模拟其他人修改标题。',
+  },
+  {
+    slug: 'sidebar', title: '伸缩边栏', group: '布局', icon: Columns2, keywords: 'Sidebar 侧栏 拖动 宽度',
     desc: '展开字段统计，拖动分隔线调整宽度，双击恢复。聚焦分隔线可使用方向键。',
   },
   {
@@ -219,15 +244,16 @@ export function catalogSections(current?: string, emphasizeNavigation = false): 
   return [
     { id: 'basics', label: '基础与导航', groups: [
       group('导航', ['topbar', 'tabs'], emphasizeNavigation),
+      group('布局', ['sidebar', 'split-view', 'fullscreen']),
       group('设计基础', ['themes']),
     ] },
     { id: 'overlays', label: '浮层与反馈', groups: [
-      group('对话框与面板', ['dialog', 'large-dialog', 'confirm', 'drawer', 'sidebar', 'inspector']),
+      group('对话框与面板', ['dialog', 'large-dialog', 'confirm', 'drawer', 'inspector']),
       group('菜单与选择', ['menus', 'popover', 'select']),
-      group('状态反馈', ['toast', 'tooltip', 'loading']),
+      group('状态反馈', ['toast', 'tooltip', 'loading', 'task-progress', 'activity']),
     ] },
     { id: 'content', label: '内容与表单', groups: [
-      group('内容展示', ['content-list', 'file-browser', 'cards', 'resources']),
+      group('内容展示', ['content-list', 'file-browser', 'cards', 'resources', 'event-log', 'revision-history']),
       group('表单与工具', ['controls', 'scroll']),
     ] },
   ];
@@ -268,6 +294,12 @@ const snippets: Record<string, string> = {
     primary={<Preview />} secondary={<Settings />} />
 </Dialog>`,
   confirm: '<ConfirmDialog title="删除样本？" description="删除后无法恢复。"\n  open={open} onOpenChange={setOpen} tone="danger"\n  confirmLabel="删除样本" onConfirm={removeSample} />',
+  'split-view': `<ResponsiveSplitView primaryLabel="目录" secondaryLabel="详情" primary={<Index />} secondary={<Detail />} />`,
+  'fullscreen': `<FullscreenRegion title="编辑纪要"><Input aria-label="草稿" /></FullscreenRegion>`,
+  'event-log': `<EventLog events={events} activeId={selected} onLocate={event => select(event.id)} />`,
+  'revision-history': `<RevisionHistory items={versions} onSelect={setVersion} />`,
+  'task-progress': `<TaskProgress title="归档" status="running" startedAt={start} onCancel={cancel} />`,
+  'activity': `<ActivityIndicator viewers={viewers} revision={revision} before={previous}>{title}</ActivityIndicator>`,
   sidebar: '<Sidebar id="stats" title="字段统计" open={open} onOpenChange={setOpen}><Statistics /></Sidebar>',
   drawer: '<Drawer title="采集设置" side="right" open={open} onOpenChange={setOpen}\n  footer={<Button onClick={apply}>应用</Button>}>\n  <Settings />\n</Drawer>',
   select: '<Select label="录音来源" name="source" value={source} onValueChange={setSource}\n  options={[{ value: "field", label: "现场录音" }, { value: "studio", label: "录音室" }]} />',
@@ -817,6 +849,12 @@ const demos = {
   'large-dialog': LargeDialogDemo,
   confirm: ConfirmDemo,
   popover: PopoverDemo,
+  'split-view': SplitDemo,
+  'fullscreen': FullscreenDemo,
+  'event-log': LogDemo,
+  'revision-history': HistoryDemo,
+  'task-progress': ProgressDemo,
+  'activity': ActivityDemo,
   sidebar: SidebarDemo,
   drawer: DrawerDemo,
   select: SelectDemo,
@@ -867,7 +905,7 @@ function Snippet({ code }: { code: string }) {
 export function Catalog({ slug }: { slug: string }) {
   const entry = entries.find((item) => item.slug === slug) ?? entries[0];
   const Demo = demos[entry.slug as keyof typeof demos];
-  const wide = ['resources', 'content-list', 'file-browser'].includes(entry.slug);
+  const wide = ['resources', 'content-list', 'file-browser', 'event-log', 'split-view'].includes(entry.slug);
   const [search, setSearch] = useState('');
   const filtered = entries.filter((e) =>
     (e.title + e.group + (e.keywords ?? '')).toLowerCase().includes(search.trim().toLowerCase()),
